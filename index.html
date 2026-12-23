@@ -303,18 +303,67 @@
     .dot { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
     .leg-pct { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
 
+    /* Schermo 4: Istruzioni / Guida */
+    .guide-list {
+      margin: 0; padding-left: 18px;
+      display: flex; flex-direction: column; gap: 6px;
+      font-size: 12.5px; line-height: 1.45; color: #e2e8f0;
+    }
+    .guide-list li strong { color: #f8fafc; }
+    .guide-chip {
+      display: inline-block; padding: 1px 6px; border-radius: 5px;
+      font-size: 11px; font-weight: 700;
+      background: var(--card); border: 1px solid #475569; color: #f8fafc;
+      white-space: nowrap;
+    }
+    .guide-chip.green { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
+    .guide-chip.amber { background: #78350f; border-color: #f59e0b; color: #fde68a; }
+    .guide-chip.red { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+    .guide-chip.blue { background: #0c4a6e; border-color: #38bdf8; color: #bae6fd; }
+    .guide-chip.purple { background: #581c87; border-color: #a855f7; color: #e9d5ff; }
+    .guide-faq {
+      background: var(--card); border: 1px solid #1e293b;
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .guide-faq summary {
+      font-size: 12.5px; font-weight: 700; color: #f8fafc;
+      cursor: pointer; list-style: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .guide-faq summary::-webkit-details-marker { display: none; }
+    .guide-faq summary::after {
+      content: '+'; color: var(--accent); font-size: 15px; font-weight: 800; line-height: 1;
+    }
+    .guide-faq[open] summary::after { content: '−'; }
+    .guide-faq p {
+      margin: 7px 0 0; font-size: 12px; line-height: 1.45; color: #cbd5e1;
+    }
+    .guide-bands {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    }
+    .guide-band-item {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--card); border: 1px solid #1e293b;
+      border-radius: 7px; padding: 6px 8px; font-size: 11.5px; color: #e2e8f0;
+    }
+    .guide-version {
+      text-align: center; font-size: 11px; color: var(--muted);
+      padding: 4px 0 8px;
+    }
+
     /* Bottom Navigation Bar */
     nav.tabbar {
-      display: grid; grid-template-columns: repeat(3, 1fr);
+      display: grid; grid-template-columns: repeat(4, 1fr);
       background: var(--panel); border-top: 1px solid var(--border);
       padding-bottom: env(safe-area-inset-bottom);
       flex-shrink: 0;
     }
     nav.tabbar button {
       border: none; background: transparent; color: var(--muted);
-      padding: 8px 4px 7px; font-size: 11px; font-weight: 700;
+      padding: 8px 2px 7px; font-size: 10.5px; font-weight: 700;
       display: flex; flex-direction: column; align-items: center; gap: 3px;
       cursor: pointer; border-top: 2px solid transparent;
+      white-space: nowrap;
     }
     nav.tabbar button.active {
       color: var(--accent); border-top-color: var(--accent);
@@ -637,6 +686,94 @@
     </div>
   </section>
 
+  <!-- SCHERMO 4: ISTRUZIONI E GUIDA RAPIDA -->
+  <section id="screenHelp" class="screen screen-scroll">
+    <div class="panel-box">
+      <h2 class="panel-title">Avvio rapido</h2>
+      <ol class="guide-list">
+        <li>Apri <span class="guide-chip">Profilo</span> e imposta tipo di bici (<strong>Bici normale</strong> o <strong>E-bike</strong>), peso persona, età e peso bici, poi premi <span class="guide-chip green">Salva Profilo</span>.</li>
+        <li>Torna su <span class="guide-chip">Mappa</span>: all'aperto concedi il permesso <strong>Posizione</strong> quando richiesto (oppure tocca <span class="guide-chip">GPS off</span>). Per provare al chiuso attiva <span class="guide-chip amber">Demo</span>.</li>
+        <li>Premi <span class="guide-chip green">START</span> per iniziare a registrare un punto al secondo. Usa <span class="guide-chip amber">PAUSA</span> / <span class="guide-chip amber">RIPRENDI</span> per le soste.</li>
+        <li>Premi <span class="guide-chip red">STOP</span>: si apre automaticamente il <span class="guide-chip">Riepilogo</span> con statistiche e grafico del percorso.</li>
+        <li>Usa <span class="guide-chip blue">Salva Giro</span> per memorizzarlo nell'app (<span class="guide-chip blue">Salva in App</span>) oppure scaricarlo subito come file CSV (<span class="guide-chip">Solo CSV</span>).</li>
+      </ol>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">Come funziona la Bici Ghost</h2>
+      <p class="panel-sub">Ti permette di confrontare la tua pedalata attuale, secondo per secondo, con un giro salvato in precedenza.</p>
+      <ol class="guide-list">
+        <li>Tocca <span class="guide-chip purple">Giri / Ghost</span> dalla schermata Mappa.</li>
+        <li>Scegli un giro salvato e premi <span class="guide-chip purple">Ghost</span> (oppure usa <span class="guide-chip blue">Importa CSV</span> per caricare un file esterno).</li>
+        <li>Sulla mappa comparirà la traccia tratteggiata viola e il pallino <strong>G</strong>.</li>
+        <li>Premendo <span class="guide-chip green">START</span>, il riquadro in alto mostra il distacco in metri: <strong>verde (+m)</strong> sei avanti, <strong>rosso (−m)</strong> sei indietro rispetto al giro precedente, più velocità e pendenza del Ghost.</li>
+        <li>Per toglierlo dalla mappa tocca <span class="guide-chip">Rimuovi Ghost</span> dentro il riquadro viola.</li>
+      </ol>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">Profilo e calcolo calorie</h2>
+      <ul class="guide-list">
+        <li><strong>Bici normale:</strong> calcola la potenza meccanica stimata sulle gambe in base a massa totale (persona + bici), velocità, pendenza e attriti stradali, convertendo in kcal con rendimento muscolare (~22%) più metabolismo basale.</li>
+        <li><strong>E-bike:</strong> applica attriti e peso dell'e-bike, poi sottrae la quota stimata del motore in base al livello scelto (<span class="guide-chip">Off 0%</span>, <span class="guide-chip">Eco +60%</span>, <span class="guide-chip">Tour +120%</span>, <span class="guide-chip">Turbo +250%</span>).</li>
+        <li>Sotto i 24 km/h il motore assiste fino a un picco stimato di 500 W; tra <strong>24 e 26 km/h</strong> l'assistenza scala progressivamente fino a staccarsi oltre i 25 km/h.</li>
+        <li>I valori sono stime indicative: vento, pressione gomme, tipo di fondo e risposta reale del motore possono far variare il consumo effettivo.</li>
+      </ul>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">Riepilogo, grafico a colori e CSV</h2>
+      <p class="panel-sub">Dal menu a tendina in cima al <span class="guide-chip">Riepilogo</span> puoi esaminare il giro attuale, il Ghost caricato o qualsiasi giro salvato.</p>
+      <div class="guide-bands">
+        <div class="guide-band-item"><span class="dot" style="background:#38bdf8"></span><span><strong>0–5%</strong> (o piano/discesa)</span></div>
+        <div class="guide-band-item"><span class="dot" style="background:#facc15"></span><span><strong>6–10%</strong> salita media</span></div>
+        <div class="guide-band-item"><span class="dot" style="background:#f97316"></span><span><strong>11–15%</strong> salita impegnativa</span></div>
+        <div class="guide-band-item"><span class="dot" style="background:#ef4444"></span><span><strong>&gt; 15%</strong> salita molto ripida</span></div>
+      </div>
+      <ul class="guide-list">
+        <li>Passa tra <strong>Altimetria</strong> e <strong>Pendenza %</strong> in alto a destra sopra il grafico.</li>
+        <li><strong>Tocca o trascina</strong> il dito sul grafico per leggere km, quota, pendenza, velocità e calorie cumulative di quel punto.</li>
+        <li>I giri salvati supportano anche esportazione <span class="guide-chip blue">CSV</span> e riapertura rapida col tasto <strong>Grafico</strong> dentro <span class="guide-chip purple">Giri / Ghost</span>. Per eliminare un giro premi <strong>Elimina</strong> due volte (diventa <strong>Sicuro?</strong>).</li>
+      </ul>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">Mappa, schermo e installazione</h2>
+      <ul class="guide-list">
+        <li><strong>Segui posizione:</strong> se sposti la mappa col dito, l'inseguimento si ferma; premi <span class="guide-chip blue">Segui</span> in basso a destra per tornare centrato su di te.</li>
+        <li><strong>Connessione e offline:</strong> l'app si apre anche senza rete dopo la prima visita; i tasselli stradali di OpenStreetMap richiedono invece connessione dati per caricarsi.</li>
+        <li><strong>Schermo acceso:</strong> durante la registrazione l'app prova a mantenere attivo lo schermo (Wake Lock), finché rimane in primo piano.</li>
+        <li><strong>Installazione su Android:</strong> aprila in Chrome e tocca <span class="guide-chip blue">Installa</span> (o menu <strong>⋮ → Installa app</strong>). I dati restano salvati solo in questo browser/dispositivo.</li>
+      </ul>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">Domande frequenti e problemi</h2>
+      <details class="guide-faq">
+        <summary>Il GPS non trova il segnale o dà valori strani</summary>
+        <p>Spostati all'aperto lontano da palazzi alti o gallerie e controlla che il permesso <strong>Posizione</strong> sia attivo per Chrome/Bici Ghost. Per evitare sbalzi, l'app ignora i fix oltre ±40 m di precisione e calcola la pendenza su tratte di almeno 10 m.</p>
+      </details>
+      <details class="guide-faq">
+        <summary>Perché la modalità Demo fa muovere la bici su salite finte?</summary>
+        <p>La modalità <span class="guide-chip amber">Demo</span> genera un anello di test da 760 m che attraversa tutte e 4 le fasce di pendenza (azzurra, gialla, arancione, rossa) più la discesa. Ricordati di disattivarla prima di uscire in strada.</p>
+      </details>
+      <details class="guide-faq">
+        <summary>Non vedo gli ultimi aggiornamenti dell'app</summary>
+        <p>Chiudi completamente l'app (anche dalle app recenti) e riaprila, eventualmente due volte, per permettere al browser di caricare la nuova versione. I giri salvati non vengono cancellati.</p>
+      </details>
+      <details class="guide-faq">
+        <summary>Quanti giri posso salvare nell'app?</summary>
+        <p>I percorsi vengono salvati nella memoria locale del browser (tipicamente circa 5 MB), sufficienti in genere per molte ore a 1 punto al secondo. Se lo spazio si riempie, l'app scarica automaticamente il giro come file CSV così non lo perdi.</p>
+      </details>
+      <details class="guide-faq">
+        <summary>Posso importare vecchi file CSV?</summary>
+        <p>Sì: sono compatibili sia i CSV precedenti (v1/v2) sia i nuovi v3 e file esterni separati da virgola o punto e virgola con colonne <em>secondi, lat, lon, altitudine, pendenza</em>.</p>
+      </details>
+    </div>
+
+    <div class="guide-version">Bici Ghost · Versione v4 · Dati salvati solo sul tuo dispositivo</div>
+  </section>
+
   <!-- BARRA NAVIGAZIONE IN BASSO -->
   <nav class="tabbar" aria-label="Navigazione app">
     <button id="tabMap" class="active" type="button">
@@ -650,6 +787,10 @@
     <button id="tabSummary" type="button">
       <span class="tab-icon">📈</span>
       <span>Riepilogo</span>
+    </button>
+    <button id="tabHelp" type="button">
+      <span class="tab-icon">❓</span>
+      <span>Istruzioni</span>
     </button>
   </nav>
 
@@ -915,7 +1056,7 @@
     });
 
     // --- Stato app ---
-    let activeTab = 'map'; // 'map' | 'profile' | 'summary'
+    let activeTab = 'map'; // 'map' | 'profile' | 'summary' | 'help'
     let state = 'idle';    // 'idle' | 'recording' | 'paused'
     let demoMode = false;
     let watchId = null;
@@ -965,9 +1106,11 @@
     const screenMap = document.getElementById('screenMap');
     const screenProfile = document.getElementById('screenProfile');
     const screenSummary = document.getElementById('screenSummary');
+    const screenHelp = document.getElementById('screenHelp');
     const tabMap = document.getElementById('tabMap');
     const tabProfile = document.getElementById('tabProfile');
     const tabSummary = document.getElementById('tabSummary');
+    const tabHelp = document.getElementById('tabHelp');
 
     const elSpeed = document.getElementById('vSpeed');
     const elSlope = document.getElementById('vSlope');
@@ -1051,9 +1194,11 @@
       screenMap.classList.toggle('active', tab === 'map');
       screenProfile.classList.toggle('active', tab === 'profile');
       screenSummary.classList.toggle('active', tab === 'summary');
+      screenHelp.classList.toggle('active', tab === 'help');
       tabMap.classList.toggle('active', tab === 'map');
       tabProfile.classList.toggle('active', tab === 'profile');
       tabSummary.classList.toggle('active', tab === 'summary');
+      tabHelp.classList.toggle('active', tab === 'help');
 
       if (tab === 'map') {
         setTimeout(() => map.invalidateSize(), 60);
@@ -1068,6 +1213,7 @@
     tabMap.addEventListener('click', () => switchTab('map'));
     tabProfile.addEventListener('click', () => switchTab('profile'));
     tabSummary.addEventListener('click', () => switchTab('summary'));
+    tabHelp.addEventListener('click', () => switchTab('help'));
 
     // --- Profilo UI ---
     let draftBikeType = profile.bikeType;
