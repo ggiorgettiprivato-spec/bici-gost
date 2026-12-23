@@ -27,6 +27,10 @@
       --amber: #f59e0b;
       --red: #ef4444;
       --ghost: #a855f7;
+      --band-blue: #38bdf8;
+      --band-yellow: #facc15;
+      --band-orange: #f97316;
+      --band-red: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -41,8 +45,7 @@
       display: flex; align-items: center; justify-content: space-between;
       padding: 8px 12px; background: var(--panel);
       border-bottom: 1px solid var(--border); font-size: 14px;
-      flex-shrink: 0;
-      gap: 6px;
+      flex-shrink: 0; gap: 6px;
     }
     .brand { font-weight: 800; display: flex; align-items: center; gap: 6px; letter-spacing: .2px; }
     .hdr-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
@@ -65,10 +68,26 @@
       background: #0284c7; border-color: #0284c7; color: #fff;
     }
 
-    #mapWrap { position: relative; flex: 1; min-height: 200px; }
+    /* Schermi (Tabs) */
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .screen.active { display: flex; flex-direction: column; }
+    .screen-scroll {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    /* Schermo 1: Mappa & Live */
+    #mapWrap { position: relative; flex: 1; min-height: 180px; }
     #map { height: 100%; width: 100%; background: #cbd5e1; }
     .map-btn {
-      position: absolute; right: 10px; bottom: 14px; z-index: 500;
+      position: absolute; right: 10px; bottom: 12px; z-index: 500;
       border: none; border-radius: 10px; padding: 8px 12px;
       background: rgba(15, 23, 42, 0.92); color: var(--text);
       font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.45);
@@ -89,7 +108,6 @@
       color: #cbd5e1; font-size: 10px; border-radius: 5px; padding: 2px 6px;
       cursor: pointer;
     }
-
     .marker-user {
       width: 18px; height: 18px; border-radius: 50%;
       background: #0ea5e9; border: 3px solid #fff;
@@ -104,8 +122,7 @@
     }
 
     #dash {
-      background: var(--panel); padding: 8px;
-      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      background: var(--panel); padding: 7px 8px;
       border-top: 1px solid var(--border);
       display: flex; flex-direction: column; gap: 6px;
       flex-shrink: 0;
@@ -116,19 +133,19 @@
       background: var(--card); border-radius: 8px;
       padding: 6px 4px; text-align: center; border: 1px solid #1e293b;
     }
-    .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
-    .val { font-size: 21px; font-weight: 800; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .val.sm { font-size: 15px; }
+    .lbl { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+    .val { font-size: 20px; font-weight: 800; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .val.sm { font-size: 14px; }
     .unit { font-size: 10px; color: var(--muted); font-weight: 600; }
-    .slp-down { color: #38bdf8; }
-    .slp-flat { color: #f8fafc; }
-    .slp-mod { color: #fbbf24; }
-    .slp-steep { color: #f87171; }
+    .slp-blue { color: var(--band-blue); }
+    .slp-yellow { color: var(--band-yellow); }
+    .slp-orange { color: var(--band-orange); }
+    .slp-red { color: var(--band-red); }
 
     .controls { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; }
     .controls2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     button.ctrl {
-      border: none; border-radius: 8px; padding: 11px 6px;
+      border: none; border-radius: 8px; padding: 10px 6px;
       font-size: 13px; font-weight: 800; text-align: center;
       color: #fff; cursor: pointer; display: block; width: 100%;
     }
@@ -144,6 +161,146 @@
       min-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
+    /* Schermi 2 e 3: Sezioni e card */
+    .panel-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .panel-title {
+      font-size: 15px; font-weight: 800; margin: 0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-sub { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.35; }
+
+    /* Selettore tipo bici */
+    .bike-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .bike-card {
+      background: var(--card); border: 2px solid var(--border);
+      border-radius: 10px; padding: 12px 8px; text-align: center;
+      color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .bike-card.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .bike-icon { font-size: 24px; line-height: 1; }
+    .bike-label { font-size: 13px; font-weight: 800; }
+    .bike-hint { font-size: 10.5px; color: var(--muted); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 12px; font-weight: 700; color: #cbd5e1; }
+    .form-field input[type="number"],
+    .form-select {
+      width: 100%; padding: 10px 11px; border-radius: 8px;
+      border: 1px solid #475569; background: var(--card); color: var(--text);
+      font-size: 15px; font-weight: 700;
+    }
+    .form-field input[type="number"]:focus,
+    .form-select:focus {
+      outline: none; border-color: var(--accent);
+    }
+    .field-note { font-size: 10.5px; color: var(--muted); }
+
+    .info-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    }
+    .info-pill {
+      background: var(--card); border: 1px solid #1e293b;
+      border-radius: 8px; padding: 8px; text-align: center;
+    }
+    .info-pill .lbl { font-size: 9.5px; }
+    .info-pill .val { font-size: 14px; margin-top: 2px; }
+    #profileSavedMsg {
+      font-size: 12px; font-weight: 700; color: #4ade80;
+      text-align: center; min-height: 16px;
+    }
+
+    /* Schermo 3: Riepilogo & Grafico */
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+    }
+    .sum-card {
+      background: var(--card); border: 1px solid #1e293b;
+      border-radius: 9px; padding: 8px 6px; text-align: center;
+    }
+    .sum-card.highlight {
+      border-color: rgba(56, 189, 248, 0.45);
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-around;
+      padding: 10px 8px;
+    }
+    .sum-card .lbl { font-size: 10px; }
+    .sum-card .val { font-size: 19px; }
+    .sum-meta {
+      font-size: 11px; color: var(--muted); text-align: center;
+      background: var(--card); border-radius: 8px; padding: 6px 8px;
+      border: 1px solid #1e293b;
+    }
+
+    .chart-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .chart-toggle {
+      display: flex; background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 2px; gap: 2px;
+    }
+    .chart-toggle button {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 6px;
+      cursor: pointer;
+    }
+    .chart-toggle button.active {
+      background: var(--accent); color: #0b1220;
+    }
+    .chart-wrap {
+      position: relative; width: 100%; height: 225px;
+      background: var(--card); border: 1px solid #1e293b; border-radius: 10px;
+      overflow: hidden; touch-action: none;
+    }
+    #slopeChart { display: block; width: 100%; height: 100%; }
+    #chartTooltip {
+      font-size: 11.5px; color: #e2e8f0; text-align: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px; min-height: 30px;
+      display: flex; align-items: center; justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .legend {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    }
+    .leg-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); border-radius: 7px; padding: 5px 8px;
+      font-size: 11px; border: 1px solid #1e293b;
+    }
+    .leg-left { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+    .dot { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+    .leg-pct { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    /* Bottom Navigation Bar */
+    nav.tabbar {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: var(--panel); border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+      flex-shrink: 0;
+    }
+    nav.tabbar button {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 4px 7px; font-size: 11px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; border-top: 2px solid transparent;
+    }
+    nav.tabbar button.active {
+      color: var(--accent); border-top-color: var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+    }
+    .tab-icon { font-size: 16px; line-height: 1; }
+
+    /* Modali */
     .modal-bg {
       position: fixed; inset: 0; z-index: 1000;
       background: rgba(2, 6, 23, 0.78);
@@ -182,12 +339,13 @@
     }
     .ride-name { font-size: 13px; font-weight: 700; word-break: break-all; }
     .ride-meta { font-size: 11px; color: var(--muted); }
-    .ride-btns { display: flex; gap: 6px; }
+    .ride-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
     .ride-btns button {
-      flex: 1; border: none; border-radius: 6px; padding: 7px 6px;
-      font-size: 12px; font-weight: 700; color: #fff; cursor: pointer;
+      border: none; border-radius: 6px; padding: 7px 4px;
+      font-size: 11.5px; font-weight: 700; color: #fff; cursor: pointer;
     }
     .rb-load { background: var(--ghost); }
+    .rb-chart { background: #16a34a; }
     .rb-exp { background: #0284c7; }
     .rb-del { background: #475569; }
     .rb-del.confirm { background: var(--red); }
@@ -205,72 +363,249 @@
     </div>
   </header>
 
-  <div id="mapWrap">
-    <div id="map"></div>
-    <div id="ghostOverlay">
-      <div>Ghost <b id="ghostGap">0 m</b></div>
-      <div id="ghostInfo" style="color:#cbd5e1">0 km/h · 0.0%</div>
-      <button id="clearGhostBtn" class="btn-clear-ghost" type="button">Rimuovi Ghost</button>
-    </div>
-    <button id="followBtn" class="map-btn active" type="button">Segui</button>
-  </div>
-
-  <div id="dash">
-    <div class="grid3">
-      <div class="card">
-        <div class="lbl">Velocità</div>
-        <div class="val" id="vSpeed">0.0 <span class="unit">km/h</span></div>
+  <!-- SCHERMO 1: MAPPA E REGISTRAZIONE LIVE -->
+  <section id="screenMap" class="screen active">
+    <div id="mapWrap">
+      <div id="map"></div>
+      <div id="ghostOverlay">
+        <div>Ghost <b id="ghostGap">0 m</b></div>
+        <div id="ghostInfo" style="color:#cbd5e1">0 km/h · 0.0%</div>
+        <button id="clearGhostBtn" class="btn-clear-ghost" type="button">Rimuovi Ghost</button>
       </div>
-      <div class="card">
-        <div class="lbl">Pendenza</div>
-        <div class="val slp-flat" id="vSlope">0.0 <span class="unit">%</span></div>
-      </div>
-      <div class="card">
-        <div class="lbl">Distanza</div>
-        <div class="val" id="vDist">0.00 <span class="unit">km</span></div>
-      </div>
+      <button id="followBtn" class="map-btn active" type="button">Segui</button>
     </div>
 
-    <div class="grid4">
-      <div class="card">
-        <div class="lbl">Tempo</div>
-        <div class="val sm" id="vTime">00:00</div>
+    <div id="dash">
+      <div class="grid3">
+        <div class="card">
+          <div class="lbl">Velocità</div>
+          <div class="val" id="vSpeed">0.0 <span class="unit">km/h</span></div>
+        </div>
+        <div class="card">
+          <div class="lbl">Pendenza</div>
+          <div class="val slp-blue" id="vSlope">0.0 <span class="unit">%</span></div>
+        </div>
+        <div class="card">
+          <div class="lbl">Distanza</div>
+          <div class="val" id="vDist">0.00 <span class="unit">km</span></div>
+        </div>
       </div>
-      <div class="card">
-        <div class="lbl">Media Sal.</div>
-        <div class="val sm" id="vAvgSlope">0.0%</div>
+
+      <div class="grid4">
+        <div class="card">
+          <div class="lbl">Tempo</div>
+          <div class="val sm" id="vTime">00:00</div>
+        </div>
+        <div class="card">
+          <div class="lbl">Pend. Max</div>
+          <div class="val sm" id="vMaxSlope">0.0%</div>
+        </div>
+        <div class="card">
+          <div class="lbl">Disl. +</div>
+          <div class="val sm" id="vElev">0 m</div>
+        </div>
+        <div class="card">
+          <div class="lbl">Calorie</div>
+          <div class="val sm" id="vKcal">0 kcal</div>
+        </div>
       </div>
-      <div class="card">
-        <div class="lbl">Pend. Max</div>
-        <div class="val sm" id="vMaxSlope">0.0%</div>
+
+      <div class="controls">
+        <button id="btnStart" class="ctrl btn-start" type="button">START</button>
+        <button id="btnPause" class="ctrl btn-pause" type="button" disabled>PAUSA</button>
+        <button id="btnStop" class="ctrl btn-stop" type="button" disabled>STOP</button>
       </div>
-      <div class="card">
-        <div class="lbl">Disl. +</div>
-        <div class="val sm" id="vElev">0 m</div>
+
+      <div class="controls2">
+        <button id="btnSave" class="ctrl btn-save" type="button" disabled>Salva Giro</button>
+        <button id="btnGhost" class="ctrl btn-ghost" type="button">Giri / Ghost</button>
+        <input id="fileInput" type="file" accept=".csv,text/csv">
+      </div>
+
+      <div id="statusBar">Premi START per registrare o Demo per provare subito</div>
+    </div>
+  </section>
+
+  <!-- SCHERMO 2: PROFILO CICLISTA & BICI (CALCOLO CALORIE) -->
+  <section id="screenProfile" class="screen screen-scroll">
+    <div class="panel-box">
+      <h2 class="panel-title">Tipo di bicicletta</h2>
+      <p class="panel-sub">Scegli la bici usata: la resistenza di rotolamento e l'aerodinamica cambiano il calcolo delle calorie.</p>
+      <div class="bike-grid">
+        <button id="bikeNormalBtn" class="bike-card selected" type="button">
+          <span class="bike-icon">🚲</span>
+          <span class="bike-label">Bici normale</span>
+          <span class="bike-hint">Strada / città (Crr 0.005)</span>
+        </button>
+        <button id="bikeMtbBtn" class="bike-card" type="button">
+          <span class="bike-icon">🚵</span>
+          <span class="bike-label">Mountain bike</span>
+          <span class="bike-hint">MTB / sterrato (Crr 0.011)</span>
+        </button>
       </div>
     </div>
 
-    <div class="controls">
-      <button id="btnStart" class="ctrl btn-start" type="button">START</button>
-      <button id="btnPause" class="ctrl btn-pause" type="button" disabled>PAUSA</button>
-      <button id="btnStop" class="ctrl btn-stop" type="button" disabled>STOP</button>
+    <div class="panel-box">
+      <h2 class="panel-title">Dati ciclista e bici</h2>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="inpPersonWeight">Peso persona (kg)</label>
+          <input id="inpPersonWeight" type="number" min="30" max="200" step="0.5" value="75">
+        </div>
+        <div class="form-field">
+          <label for="inpAge">Età (anni)</label>
+          <input id="inpAge" type="number" min="10" max="105" step="1" value="45">
+        </div>
+        <div class="form-field full">
+          <label for="inpBikeWeight">Peso bicicletta (kg)</label>
+          <input id="inpBikeWeight" type="number" min="4" max="35" step="0.5" value="12">
+          <span id="bikeWeightHint" class="field-note">Riferimento tipico: bici normale 8–13 kg · mountain bike 12–16 kg</span>
+        </div>
+      </div>
+
+      <button id="btnSaveProfile" class="ctrl btn-start" type="button">Salva Profilo</button>
+      <div id="profileSavedMsg"></div>
     </div>
 
-    <div class="controls2">
-      <button id="btnSave" class="ctrl btn-save" type="button" disabled>Salva Giro</button>
-      <button id="btnGhost" class="ctrl btn-ghost" type="button">Giri / Ghost</button>
-      <input id="fileInput" type="file" accept=".csv,text/csv">
+    <div class="panel-box">
+      <h2 class="panel-title">Parametri attivi (stima calorie)</h2>
+      <div class="info-grid">
+        <div class="info-pill">
+          <div class="lbl">Massa totale</div>
+          <div class="val" id="profTotalMass">87.0 kg</div>
+        </div>
+        <div class="info-pill">
+          <div class="lbl">Metab. basale</div>
+          <div class="val" id="profBmr">1522 kcal/g</div>
+        </div>
+        <div class="info-pill">
+          <div class="lbl">Rotolamento (Crr)</div>
+          <div class="val" id="profCrr">0.005</div>
+        </div>
+        <div class="info-pill">
+          <div class="lbl">Aerodinamica (CdA)</div>
+          <div class="val" id="profCda">0.36 m²</div>
+        </div>
+      </div>
+      <p class="panel-sub">Le calorie combinano potenza meccanica stimata (peso totale, pendenza, tipo bici, velocità con rendimento muscolare ~22%) e metabolismo basale legato a peso ed età.</p>
+    </div>
+  </section>
+
+  <!-- SCHERMO 3: RIEPILOGO DATI & GRAFICO PENDENZA A COLORI -->
+  <section id="screenSummary" class="screen screen-scroll">
+    <div class="panel-box">
+      <h2 class="panel-title">
+        <span>Riepilogo giro</span>
+      </h2>
+      <select id="rideSelector" class="form-select" aria-label="Seleziona giro"></select>
+      <div id="sumMeta" class="sum-meta">Registra un giro oppure seleziona un percorso salvato.</div>
+
+      <div class="summary-grid">
+        <div class="sum-card highlight">
+          <div>
+            <div class="lbl">Distanza</div>
+            <div class="val" id="sumDist">0.00 <span class="unit">km</span></div>
+          </div>
+          <div>
+            <div class="lbl">Tempo</div>
+            <div class="val" id="sumTime">00:00</div>
+          </div>
+          <div>
+            <div class="lbl">Calorie</div>
+            <div class="val" id="sumKcal">0 <span class="unit">kcal</span></div>
+          </div>
+        </div>
+
+        <div class="sum-card">
+          <div class="lbl">Velocità massima</div>
+          <div class="val" id="sumMaxSpd">0.0 <span class="unit">km/h</span></div>
+        </div>
+        <div class="sum-card">
+          <div class="lbl">Velocità media</div>
+          <div class="val" id="sumAvgSpd">0.0 <span class="unit">km/h</span></div>
+        </div>
+        <div class="sum-card">
+          <div class="lbl">Pendenza massima</div>
+          <div class="val" id="sumMaxSlope">0.0 <span class="unit">%</span></div>
+        </div>
+        <div class="sum-card">
+          <div class="lbl">Pend. media salita</div>
+          <div class="val" id="sumAvgSlope">0.0 <span class="unit">%</span></div>
+        </div>
+        <div class="sum-card">
+          <div class="lbl">Dislivello (+)</div>
+          <div class="val" id="sumElevGain">0 <span class="unit">m</span></div>
+        </div>
+        <div class="sum-card">
+          <div class="lbl">Perdita di quota (-)</div>
+          <div class="val" id="sumElevLoss">0 <span class="unit">m</span></div>
+        </div>
+      </div>
+
+      <div class="controls2">
+        <button id="sumBtnSave" class="ctrl btn-save" type="button" disabled>Salva Giro</button>
+        <button id="sumBtnAction" class="ctrl btn-ghost" type="button" disabled>Scarica CSV</button>
+      </div>
     </div>
 
-    <div id="statusBar">Premi START per registrare o Demo per provare subito</div>
-  </div>
+    <div class="panel-box">
+      <div class="chart-header">
+        <h2 class="panel-title">Grafico del percorso</h2>
+        <div class="chart-toggle">
+          <button id="chartModeAlt" class="active" type="button">Altimetria</button>
+          <button id="chartModeSlp" type="button">Pendenza %</button>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="slopeChart"></canvas>
+      </div>
+
+      <div id="chartTooltip">Tocca o trascina sul grafico per leggere i dettagli del tratto</div>
+
+      <div class="legend">
+        <div class="leg-item">
+          <span class="leg-left"><span class="dot" style="background:#38bdf8"></span>0–5% (o disc.)</span>
+          <span class="leg-pct" id="pctBlue">0%</span>
+        </div>
+        <div class="leg-item">
+          <span class="leg-left"><span class="dot" style="background:#facc15"></span>6–10%</span>
+          <span class="leg-pct" id="pctYellow">0%</span>
+        </div>
+        <div class="leg-item">
+          <span class="leg-left"><span class="dot" style="background:#f97316"></span>11–15%</span>
+          <span class="leg-pct" id="pctOrange">0%</span>
+        </div>
+        <div class="leg-item">
+          <span class="leg-left"><span class="dot" style="background:#ef4444"></span>&gt; 15%</span>
+          <span class="leg-pct" id="pctRed">0%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BARRA NAVIGAZIONE IN BASSO -->
+  <nav class="tabbar" aria-label="Navigazione app">
+    <button id="tabMap" class="active" type="button">
+      <span class="tab-icon">🗺️</span>
+      <span>Mappa</span>
+    </button>
+    <button id="tabProfile" type="button">
+      <span class="tab-icon">⚙️</span>
+      <span>Profilo</span>
+    </button>
+    <button id="tabSummary" type="button">
+      <span class="tab-icon">📈</span>
+      <span>Riepilogo</span>
+    </button>
+  </nav>
 
   <!-- Modale Salvataggio -->
   <div id="saveModal" class="modal-bg">
     <div class="modal">
       <h3>Salva giro</h3>
-      <p>Nome del giro (salvato nell'app; puoi anche scaricarlo in CSV):</p>
-      <input id="saveNameInput" type="text" maxlength="40" placeholder="giro_2026-12-23_16-20">
+      <p>Nome del giro (salva dati, riepilogo e tracciato nell'app; puoi anche scaricare il CSV):</p>
+      <input id="saveNameInput" type="text" maxlength="40" placeholder="giro_2026-12-23_17-10">
       <div class="modal-actions">
         <button id="saveDownloadBtn" class="btn-sec" type="button">Solo CSV</button>
         <button id="saveConfirmBtn" class="ctrl btn-save" type="button">Salva in App</button>
@@ -300,7 +635,7 @@
       });
     }
 
-    // --- Bottone Installazione PWA (Android Chrome) ---
+    // --- Bottone Installazione PWA ---
     let deferredInstallPrompt = null;
     const installBtn = document.getElementById('installBtn');
     window.addEventListener('beforeinstallprompt', e => {
@@ -320,9 +655,73 @@
       setStatus('App installata nella schermata Home!');
     });
 
-    // --- Archiviazione locale (localStorage) ---
+    // --- Costanti e Storage ---
     const STORAGE_PREFIX = 'bici_ghost_ride_v1_';
     const STORAGE_INDEX_KEY = 'bici_ghost_index_v1';
+    const PROFILE_KEY = 'bici_ghost_profile_v1';
+
+    const DEFAULT_PROFILE = {
+      bikeType: 'normal', // 'normal' | 'mtb'
+      personWeightKg: 75,
+      age: 45,
+      bikeWeightKg: 12
+    };
+
+    function bikeParams(bikeType) {
+      if (bikeType === 'mtb') {
+        return { label: 'Mountain bike', crr: 0.011, cda: 0.50 };
+      }
+      return { label: 'Bici normale', crr: 0.005, cda: 0.36 };
+    }
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        if (!raw) return { ...DEFAULT_PROFILE };
+        const p = JSON.parse(raw);
+        return {
+          bikeType: p.bikeType === 'mtb' ? 'mtb' : 'normal',
+          personWeightKg: Math.max(30, Math.min(200, Number(p.personWeightKg) || 75)),
+          age: Math.max(10, Math.min(105, Math.round(Number(p.age) || 45))),
+          bikeWeightKg: Math.max(4, Math.min(35, Number(p.bikeWeightKg) || 12))
+        };
+      } catch (_) {
+        return { ...DEFAULT_PROFILE };
+      }
+    }
+
+    function saveProfile(p) {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+    }
+
+    let profile = loadProfile();
+
+    function estimateBmrDay(p) {
+      return Math.max(1000, 10 * p.personWeightKg + 1075 - 5 * p.age - 78);
+    }
+
+    function calcKcalDelta(dtSec, speedKmh, slopePct, p) {
+      if (!isFinite(dtSec) || dtSec <= 0) return 0;
+      const prof = p || profile;
+      const bp = bikeParams(prof.bikeType);
+      const m = prof.personWeightKg + prof.bikeWeightKg;
+      const v = Math.max(0, Number(speedKmh) || 0) / 3.6;
+      const slp = isFinite(Number(slopePct)) ? Number(slopePct) : 0;
+      const theta = Math.atan(slp / 100);
+      const g = 9.81;
+      const rho = 1.225;
+
+      let pMech = 0;
+      if (v > 0.3) {
+        const pRoll = bp.crr * m * g * v * Math.cos(theta);
+        const pGrav = m * g * v * Math.sin(theta);
+        const pAero = 0.5 * rho * bp.cda * v * v * v;
+        pMech = Math.max(0, Math.min(900, (pRoll + pGrav + pAero) / 0.96));
+      }
+      const activeKcal = (pMech * dtSec) / (0.22 * 4184);
+      const restKcal = (estimateBmrDay(prof) / 86400) * dtSec;
+      return activeKcal + restKcal;
+    }
 
     function loadRideIndex() {
       try {
@@ -347,9 +746,14 @@
           date: summary.date,
           durSec: summary.durSec,
           distM: summary.distM,
+          avgSpeedKmh: summary.avgSpeedKmh,
+          maxSpeedKmh: summary.maxSpeedKmh,
           elevM: summary.elevM,
+          elevLossM: summary.elevLossM,
           avgSlope: summary.avgSlope,
           maxSlope: summary.maxSlope,
+          calories: summary.calories,
+          profile: summary.profile,
           points: summary.points
         });
         saveRideIndex(idx);
@@ -370,6 +774,15 @@
         const idx = loadRideIndex().filter(item => item.name !== fileName);
         saveRideIndex(idx);
       } catch (_) {}
+    }
+
+    // --- Fascia colore pendenza (usata per UI live e grafico) ---
+    function slopeBand(slp) {
+      const val = Number(slp) || 0;
+      if (val > 15) return { line: '#ef4444', fill: 'rgba(239, 68, 68, 0.20)', cls: 'slp-red', key: 'red' };
+      if (val > 10) return { line: '#f97316', fill: 'rgba(249, 115, 22, 0.18)', cls: 'slp-orange', key: 'orange' };
+      if (val > 5)  return { line: '#facc15', fill: 'rgba(250, 204, 21, 0.16)', cls: 'slp-yellow', key: 'yellow' };
+      return         { line: '#38bdf8', fill: 'rgba(56, 189, 248, 0.14)', cls: 'slp-blue', key: 'blue' };
     }
 
     // --- Mappa Leaflet ---
@@ -407,7 +820,8 @@
     });
 
     // --- Stato app ---
-    let state = 'idle'; // 'idle' | 'recording' | 'paused'
+    let activeTab = 'map'; // 'map' | 'profile' | 'summary'
+    let state = 'idle';    // 'idle' | 'recording' | 'paused'
     let demoMode = false;
     let watchId = null;
     let timerId = null;
@@ -423,30 +837,50 @@
     let totalDist = 0;
     let currentSlope = 0;
     let maxSlope = 0;
+    let maxSpeedKmh = 0;
     let elevGain = 0;
+    let elevLoss = 0;
     let elevGainUphill = 0;
     let distUphill = 0;
+    let totalCalories = 0;
+    let lastSavedName = null;
 
     let userPath = [];
-    let records = [];           // { s, lat, lon, alt, spd, slp, dist }
+    let records = [];           // { s, lat, lon, alt, spd, slp, dist, kcal }
     let ghostData = [];
+    let ghostLabel = '';
+    let ghostMeta = {};
     let ghostIdx = 0;
     let pendingDeleteTag = null;
     let pendingDeleteTimer = null;
 
-    // Demo
-    let demoSec = 0;
+    // Stato Riepilogo / Grafico
+    let selectedSummaryKey = '__current__';
+    let chartMode = 'alt'; // 'alt' | 'slp'
+    let currentChartRecords = [];
+    let currentChartHoverIdx = null;
+    let chartBounds = null;
+
+    // Demo state (percorso ad anello ~760 m con salite 3% / 8.5% / 13.5% / 18.5% e discesa)
+    let demoDist = 0;
     let demoPrevPt = null;
     let demoBase = DEFAULT_COORDS.slice();
 
     // --- Elementi DOM ---
+    const screenMap = document.getElementById('screenMap');
+    const screenProfile = document.getElementById('screenProfile');
+    const screenSummary = document.getElementById('screenSummary');
+    const tabMap = document.getElementById('tabMap');
+    const tabProfile = document.getElementById('tabProfile');
+    const tabSummary = document.getElementById('tabSummary');
+
     const elSpeed = document.getElementById('vSpeed');
     const elSlope = document.getElementById('vSlope');
     const elDist = document.getElementById('vDist');
     const elTime = document.getElementById('vTime');
-    const elAvgSlope = document.getElementById('vAvgSlope');
     const elMaxSlope = document.getElementById('vMaxSlope');
     const elElev = document.getElementById('vElev');
+    const elKcal = document.getElementById('vKcal');
     const elBadge = document.getElementById('gpsBadge');
     const elStatus = document.getElementById('statusBar');
     const elGhostOverlay = document.getElementById('ghostOverlay');
@@ -462,18 +896,142 @@
     const clearGhostBtn = document.getElementById('clearGhostBtn');
     const fileInput = document.getElementById('fileInput');
 
+    // Profilo DOM
+    const bikeNormalBtn = document.getElementById('bikeNormalBtn');
+    const bikeMtbBtn = document.getElementById('bikeMtbBtn');
+    const inpPersonWeight = document.getElementById('inpPersonWeight');
+    const inpAge = document.getElementById('inpAge');
+    const inpBikeWeight = document.getElementById('inpBikeWeight');
+    const bikeWeightHint = document.getElementById('bikeWeightHint');
+    const btnSaveProfile = document.getElementById('btnSaveProfile');
+    const profileSavedMsg = document.getElementById('profileSavedMsg');
+    const profTotalMass = document.getElementById('profTotalMass');
+    const profBmr = document.getElementById('profBmr');
+    const profCrr = document.getElementById('profCrr');
+    const profCda = document.getElementById('profCda');
+
+    // Riepilogo DOM
+    const rideSelector = document.getElementById('rideSelector');
+    const sumMeta = document.getElementById('sumMeta');
+    const sumDist = document.getElementById('sumDist');
+    const sumTime = document.getElementById('sumTime');
+    const sumKcal = document.getElementById('sumKcal');
+    const sumMaxSpd = document.getElementById('sumMaxSpd');
+    const sumAvgSpd = document.getElementById('sumAvgSpd');
+    const sumMaxSlope = document.getElementById('sumMaxSlope');
+    const sumAvgSlope = document.getElementById('sumAvgSlope');
+    const sumElevGain = document.getElementById('sumElevGain');
+    const sumElevLoss = document.getElementById('sumElevLoss');
+    const sumBtnSave = document.getElementById('sumBtnSave');
+    const sumBtnAction = document.getElementById('sumBtnAction');
+    const chartModeAlt = document.getElementById('chartModeAlt');
+    const chartModeSlp = document.getElementById('chartModeSlp');
+    const slopeChart = document.getElementById('slopeChart');
+    const chartTooltip = document.getElementById('chartTooltip');
+    const pctBlue = document.getElementById('pctBlue');
+    const pctYellow = document.getElementById('pctYellow');
+    const pctOrange = document.getElementById('pctOrange');
+    const pctRed = document.getElementById('pctRed');
+
+    // Modali DOM
     const saveModal = document.getElementById('saveModal');
     const saveNameInput = document.getElementById('saveNameInput');
     const saveCancelBtn = document.getElementById('saveCancelBtn');
     const saveDownloadBtn = document.getElementById('saveDownloadBtn');
     const saveConfirmBtn = document.getElementById('saveConfirmBtn');
-
     const ghostModal = document.getElementById('ghostModal');
     const rideListEl = document.getElementById('rideList');
     const importCsvBtn = document.getElementById('importCsvBtn');
     const ghostCloseBtn = document.getElementById('ghostCloseBtn');
 
-    // --- Utilità ---
+    // --- Navigazione tra i 3 schermi ---
+    function switchTab(tab) {
+      activeTab = tab;
+      screenMap.classList.toggle('active', tab === 'map');
+      screenProfile.classList.toggle('active', tab === 'profile');
+      screenSummary.classList.toggle('active', tab === 'summary');
+      tabMap.classList.toggle('active', tab === 'map');
+      tabProfile.classList.toggle('active', tab === 'profile');
+      tabSummary.classList.toggle('active', tab === 'summary');
+
+      if (tab === 'map') {
+        setTimeout(() => map.invalidateSize(), 60);
+      } else if (tab === 'profile') {
+        renderProfileForm();
+      } else if (tab === 'summary') {
+        refreshSummarySelector();
+        renderSummaryView();
+      }
+    }
+
+    tabMap.addEventListener('click', () => switchTab('map'));
+    tabProfile.addEventListener('click', () => switchTab('profile'));
+    tabSummary.addEventListener('click', () => switchTab('summary'));
+
+    // --- Profilo UI ---
+    let draftBikeType = profile.bikeType;
+
+    function updateProfilePreview(p) {
+      const bp = bikeParams(p.bikeType);
+      profTotalMass.textContent = `${(p.personWeightKg + p.bikeWeightKg).toFixed(1)} kg`;
+      profBmr.textContent = `${Math.round(estimateBmrDay(p))} kcal/g`;
+      profCrr.textContent = bp.crr.toFixed(3);
+      profCda.textContent = `${bp.cda.toFixed(2)} m²`;
+      bikeWeightHint.textContent = p.bikeType === 'mtb'
+        ? 'Mountain bike selezionata — peso tipico 12–16 kg'
+        : 'Bici normale selezionata — peso tipico 8–13 kg';
+    }
+
+    function readDraftProfile() {
+      const pw = Math.max(30, Math.min(200, Number(inpPersonWeight.value) || 75));
+      const ag = Math.max(10, Math.min(105, Math.round(Number(inpAge.value) || 45)));
+      const bw = Math.max(4, Math.min(35, Number(inpBikeWeight.value) || 12));
+      return { bikeType: draftBikeType, personWeightKg: pw, age: ag, bikeWeightKg: bw };
+    }
+
+    function renderProfileForm() {
+      draftBikeType = profile.bikeType;
+      bikeNormalBtn.classList.toggle('selected', draftBikeType === 'normal');
+      bikeMtbBtn.classList.toggle('selected', draftBikeType === 'mtb');
+      inpPersonWeight.value = profile.personWeightKg;
+      inpAge.value = profile.age;
+      inpBikeWeight.value = profile.bikeWeightKg;
+      updateProfilePreview(profile);
+    }
+
+    bikeNormalBtn.addEventListener('click', () => {
+      draftBikeType = 'normal';
+      bikeNormalBtn.classList.add('selected');
+      bikeMtbBtn.classList.remove('selected');
+      profileSavedMsg.textContent = '';
+      updateProfilePreview(readDraftProfile());
+    });
+
+    bikeMtbBtn.addEventListener('click', () => {
+      draftBikeType = 'mtb';
+      bikeMtbBtn.classList.add('selected');
+      bikeNormalBtn.classList.remove('selected');
+      profileSavedMsg.textContent = '';
+      updateProfilePreview(readDraftProfile());
+    });
+
+    [inpPersonWeight, inpAge, inpBikeWeight].forEach(el => {
+      el.addEventListener('input', () => {
+        profileSavedMsg.textContent = '';
+        updateProfilePreview(readDraftProfile());
+      });
+    });
+
+    btnSaveProfile.addEventListener('click', () => {
+      profile = readDraftProfile();
+      saveProfile(profile);
+      renderProfileForm();
+      profileSavedMsg.textContent = 'Profilo salvato!';
+      setStatus(`Profilo aggiornato: ${bikeParams(profile.bikeType).label}, ${profile.personWeightKg} kg`);
+      setTimeout(() => { if (profileSavedMsg.textContent === 'Profilo salvato!') profileSavedMsg.textContent = ''; }, 2500);
+    });
+
+    // --- Utilità generali ---
     function distMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000;
       const rad = d => d * Math.PI / 180;
@@ -520,27 +1078,26 @@
       return distUphill > 0 ? (elevGainUphill / distUphill) * 100 : 0;
     }
 
-    function slopeClass(val) {
-      if (val >= 8) return 'slp-steep';
-      if (val >= 2) return 'slp-mod';
-      if (val <= -1.5) return 'slp-down';
-      return 'slp-flat';
+    function getAvgSpeedKmh(distM, durSec) {
+      if (!durSec || durSec <= 0) return 0;
+      return (distM / 1000) / (durSec / 3600);
     }
 
     function updateUI() {
       const spd = currentFix ? currentFix.speedKmh : 0;
+      const band = slopeBand(currentSlope);
       elSpeed.innerHTML = `${spd.toFixed(1)} <span class="unit">km/h</span>`;
       elSlope.innerHTML = `${currentSlope.toFixed(1)} <span class="unit">%</span>`;
-      elSlope.className = 'val ' + slopeClass(currentSlope);
+      elSlope.className = 'val ' + band.cls;
       elDist.innerHTML = `${(totalDist / 1000).toFixed(2)} <span class="unit">km</span>`;
       elTime.textContent = fmtTime(elapsedSec);
-      elAvgSlope.textContent = `${getAvgUphillSlope().toFixed(1)}%`;
       elMaxSlope.textContent = `${maxSlope.toFixed(1)}%`;
       elElev.textContent = `${Math.round(elevGain)} m`;
+      elKcal.textContent = `${Math.round(totalCalories)} kcal`;
       btnSave.disabled = records.length === 0;
     }
 
-    // --- Wake Lock (schermo sempre acceso durante la registrazione) ---
+    // --- Wake Lock ---
     async function requestWakeLock() {
       try {
         if ('wakeLock' in navigator && !wakeLock) {
@@ -586,6 +1143,7 @@
         if (dt > 0.4 && d < 120) speedKmh = (d / dt) * 3.6;
       }
       if (speedKmh < 0.8) speedKmh = 0;
+      if (speedKmh > 95) speedKmh = lastFixForSpeed ? (currentFix ? currentFix.speedKmh : 0) : 0;
       lastFixForSpeed = { lat, lon, ts: now };
 
       if (altVal !== null) {
@@ -600,7 +1158,7 @@
       if (!hasCenteredOnce) {
         hasCenteredOnce = true;
         map.setView([lat, lon], 16);
-      } else if (followMe) {
+      } else if (followMe && activeTab === 'map') {
         map.panTo([lat, lon], { animate: true, duration: 0.35 });
       }
 
@@ -609,8 +1167,11 @@
         return;
       }
 
-      // Ignora fix GPS imprecisi per distanza e pendenza
       if (!demoMode && accVal !== null && accVal > 40) return;
+
+      if (speedKmh > maxSpeedKmh && speedKmh <= 95) {
+        maxSpeedKmh = speedKmh;
+      }
 
       if (lastTrackPt === null) {
         lastTrackPt = { lat, lon };
@@ -626,7 +1187,7 @@
         }
       }
 
-      // Pendenza su tratte >= 10 m per filtrare gli sbalzi altimetrici GPS
+      // Pendenza, dislivello positivo e perdita di quota su tratte >= 10 m
       if (smoothAlt !== null) {
         if (lastSlopeRef === null) {
           lastSlopeRef = { lat, lon, alt: smoothAlt };
@@ -644,6 +1205,8 @@
                   elevGainUphill += dAlt;
                   distUphill += dSlope;
                 }
+              } else if (dAlt < -0.3) {
+                elevLoss += Math.abs(dAlt);
               }
             }
             lastSlopeRef = { lat, lon, alt: smoothAlt };
@@ -694,29 +1257,52 @@
       }
     }
 
-    // --- Simulazione Demo ---
-    function stepDemo() {
-      const factor = ghostData.length > 0 ? 1.08 : 1.0;
-      const t = demoSec * factor;
-      const angle = t * 0.022;
-      const lat = demoBase[0] + Math.sin(angle) * 0.0028;
-      const lon = demoBase[1] + Math.sin(angle * 2) * 0.0020;
-      const alt = 120 + 18 * (1 - Math.cos(t * 0.025));
+    // --- Simulazione Demo (loop 760 m con tutte le 4 fasce pendenza + discesa) ---
+    function demoAltFromDist(d) {
+      const x = ((d % 760) + 760) % 760;
+      if (x < 140) return 100.0 + x * 0.03;                       // +3.0% (azzurra)
+      if (x < 280) return 104.2 + (x - 140) * 0.085;              // +8.5% (gialla)
+      if (x < 420) return 116.1 + (x - 280) * 0.135;              // +13.5% (arancione)
+      if (x < 540) return 135.0 + (x - 420) * 0.185;              // +18.5% (rossa)
+      return 157.2 - (x - 540) * (57.2 / 220.0);                  // discesa (azzurra)
+    }
 
-      let speedMs = 0;
+    function stepDemo() {
+      const x = ((demoDist % 760) + 760) % 760;
+      let baseSpd = 6.8;
+      if (x >= 140 && x < 280) baseSpd = 6.2;
+      else if (x >= 280 && x < 420) baseSpd = 5.6;
+      else if (x >= 420 && x < 540) baseSpd = 5.1;
+      else if (x >= 540) baseSpd = 8.4;
+
+      const factor = ghostData.length > 0 ? 1.07 : 1.0;
+      const stepD = baseSpd * factor;
+      demoDist += stepD;
+
+      const rLoop = 760 / (2 * Math.PI);
+      const ang = demoDist / rLoop;
+      const mPerLat = 111320;
+      const mPerLon = 111320 * Math.cos(demoBase[0] * Math.PI / 180);
+      const lat = demoBase[0] + (rLoop * Math.sin(ang)) / mPerLat;
+      const lon = demoBase[1] + (rLoop * (1 - Math.cos(ang))) / mPerLon;
+      const alt = demoAltFromDist(demoDist);
+
+      let speedMs = stepD;
       if (demoPrevPt) {
         speedMs = distMeters(demoPrevPt.lat, demoPrevPt.lon, lat, lon);
       }
       demoPrevPt = { lat, lon };
-      demoSec++;
       processFix(lat, lon, alt, speedMs, 4);
     }
 
-    // --- Loop 1 secondo (salvataggio + Bici Ghost) ---
+    // --- Loop 1 secondo (salvataggio + calorie + Bici Ghost) ---
     function tick() {
       if (state !== 'recording') return;
 
       if (demoMode) stepDemo();
+
+      const curSpd = currentFix ? currentFix.speedKmh : 0;
+      totalCalories += calcKcalDelta(1, curSpd, currentSlope, profile);
 
       if (currentFix) {
         records.push({
@@ -724,9 +1310,10 @@
           lat: currentFix.lat,
           lon: currentFix.lon,
           alt: currentFix.alt !== null ? currentFix.alt : 0,
-          spd: currentFix.speedKmh,
+          spd: curSpd,
           slp: currentSlope,
-          dist: totalDist
+          dist: totalDist,
+          kcal: totalCalories
         });
       }
 
@@ -748,21 +1335,48 @@
       elapsedSec++;
     }
 
-    // --- Costruzione, download e parsing CSV ---
-    function buildCSV() {
-      const stamp = defaultRideName().replace(/^giro_/, '');
+    // --- Costruzione, download e parsing CSV (v2 retrocompatibile con v1) ---
+    function currentSummaryObj() {
+      return {
+        date: defaultRideName().replace(/^giro_/, ''),
+        durSec: elapsedSec,
+        distM: totalDist,
+        avgSpeedKmh: getAvgSpeedKmh(totalDist, elapsedSec),
+        maxSpeedKmh: maxSpeedKmh,
+        elevM: elevGain,
+        elevLossM: elevLoss,
+        avgSlope: getAvgUphillSlope(),
+        maxSlope: maxSlope,
+        calories: totalCalories,
+        profile: { ...profile },
+        points: records.length
+      };
+    }
+
+    function buildCSV(summaryOverride, recsOverride) {
+      const s = summaryOverride || currentSummaryObj();
+      const recs = recsOverride || records;
+      const p = s.profile || profile;
       const lines = [
-        '# BICI_GHOST_CSV v1',
-        `# Data: ${stamp}`,
-        `# Durata_s: ${elapsedSec}`,
-        `# Distanza_m: ${totalDist.toFixed(1)}`,
-        `# Dislivello_Pos_m: ${elevGain.toFixed(1)}`,
-        `# Pendenza_Media_Salita_%: ${getAvgUphillSlope().toFixed(2)}`,
-        `# Pendenza_Max_%: ${maxSlope.toFixed(2)}`,
-        'secondi,lat,lon,altitudine,velocita_kmh,pendenza,distanza_m'
+        '# BICI_GHOST_CSV v2',
+        `# Data: ${s.date || defaultRideName().replace(/^giro_/, '')}`,
+        `# Tipo_Bici: ${p.bikeType || 'normal'}`,
+        `# Peso_Persona_kg: ${p.personWeightKg}`,
+        `# Eta_Persona: ${p.age}`,
+        `# Peso_Bici_kg: ${p.bikeWeightKg}`,
+        `# Durata_s: ${Math.round(s.durSec || 0)}`,
+        `# Distanza_m: ${(s.distM || 0).toFixed(1)}`,
+        `# Velocita_Media_kmh: ${(s.avgSpeedKmh || 0).toFixed(2)}`,
+        `# Velocita_Max_kmh: ${(s.maxSpeedKmh || 0).toFixed(2)}`,
+        `# Dislivello_Pos_m: ${(s.elevM || 0).toFixed(1)}`,
+        `# Perdita_Quota_m: ${(s.elevLossM || 0).toFixed(1)}`,
+        `# Pendenza_Media_Salita_%: ${(s.avgSlope || 0).toFixed(2)}`,
+        `# Pendenza_Max_%: ${(s.maxSlope || 0).toFixed(2)}`,
+        `# Calorie_kcal: ${(s.calories || 0).toFixed(1)}`,
+        'secondi,lat,lon,altitudine,velocita_kmh,pendenza,distanza_m,calorie_kcal'
       ];
-      for (const r of records) {
-        lines.push(`${r.s},${r.lat.toFixed(6)},${r.lon.toFixed(6)},${r.alt.toFixed(1)},${r.spd.toFixed(1)},${r.slp.toFixed(2)},${r.dist.toFixed(1)}`);
+      for (const r of recs) {
+        lines.push(`${r.s},${r.lat.toFixed(6)},${r.lon.toFixed(6)},${r.alt.toFixed(1)},${r.spd.toFixed(1)},${r.slp.toFixed(2)},${r.dist.toFixed(1)},${(r.kcal || 0).toFixed(1)}`);
       }
       return lines.join('\n');
     }
@@ -779,19 +1393,22 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function applyGhostCSV(text, label) {
-      if (!text || typeof text !== 'string') {
-        setStatus('File Ghost vuoto o non valido');
-        return;
-      }
+    function parseRideCSV(text) {
+      if (!text || typeof text !== 'string') return null;
       const rows = text.split(/\r?\n/);
+      const meta = {};
       const parsed = [];
       let sep = ',';
       let cumDist = 0;
 
       for (const raw of rows) {
         const line = raw.trim();
-        if (!line || line.startsWith('#')) continue;
+        if (!line) continue;
+        if (line.startsWith('#')) {
+          const m = line.match(/^#\s*([^:]+):\s*(.+)$/);
+          if (m) meta[m[1].trim()] = m[2].trim();
+          continue;
+        }
         if (line.includes(';')) sep = ';';
         const c = line.split(sep).map(x => x.trim());
         const s = parseFloat(c[0]);
@@ -800,8 +1417,13 @@
         if (isNaN(s) || isNaN(lat) || isNaN(lon)) continue;
 
         const alt = parseFloat(c[3]) || 0;
-        let spd = 0, slp = 0, dist = NaN;
-        if (c.length >= 7) {
+        let spd = 0, slp = 0, dist = NaN, kcal = NaN;
+        if (c.length >= 8) {
+          spd = parseFloat(c[4]) || 0;
+          slp = parseFloat(c[5]) || 0;
+          dist = parseFloat(c[6]);
+          kcal = parseFloat(c[7]);
+        } else if (c.length >= 7) {
           spd = parseFloat(c[4]) || 0;
           slp = parseFloat(c[5]) || 0;
           dist = parseFloat(c[6]);
@@ -817,32 +1439,490 @@
         }
         if (isNaN(dist)) dist = cumDist;
 
-        parsed.push({ s, lat, lon, alt, spd, slp, dist });
+        parsed.push({ s, lat, lon, alt, spd, slp, dist, kcal: isNaN(kcal) ? null : kcal });
       }
 
-      if (parsed.length < 2) {
+      if (parsed.length < 2) return null;
+
+      // Ricostruisci eventuali metadati mancanti (per CSV v1 o esterni)
+      const rideProf = {
+        bikeType: meta['Tipo_Bici'] === 'mtb' ? 'mtb' : (meta['Tipo_Bici'] === 'normal' ? 'normal' : profile.bikeType),
+        personWeightKg: Number(meta['Peso_Persona_kg']) || profile.personWeightKg,
+        age: Number(meta['Eta_Persona']) || profile.age,
+        bikeWeightKg: Number(meta['Peso_Bici_kg']) || profile.bikeWeightKg
+      };
+
+      let maxSpdCalc = 0, maxSlpCalc = 0, elevGainCalc = 0, elevLossCalc = 0;
+      let upAlt = 0, upDist = 0, kcalCum = 0;
+      for (let i = 0; i < parsed.length; i++) {
+        const pt = parsed[i];
+        if (pt.spd > maxSpdCalc && pt.spd <= 95) maxSpdCalc = pt.spd;
+        if (pt.slp > maxSlpCalc) maxSlpCalc = pt.slp;
+        if (i > 0) {
+          const prev = parsed[i - 1];
+          const dt = Math.max(0, pt.s - prev.s);
+          const dd = Math.max(0, pt.dist - prev.dist);
+          const da = pt.alt - prev.alt;
+          if (da > 0.3 && da < 50) {
+            elevGainCalc += da;
+            if (pt.slp >= 0.5 && dd > 0) { upAlt += da; upDist += dd; }
+          } else if (da < -0.3 && da > -50) {
+            elevLossCalc += Math.abs(da);
+          }
+          if (pt.kcal === null) {
+            kcalCum += calcKcalDelta(dt || 1, pt.spd, pt.slp, rideProf);
+            pt.kcal = kcalCum;
+          } else {
+            kcalCum = pt.kcal;
+          }
+        } else if (pt.kcal === null) {
+          pt.kcal = 0;
+        }
+      }
+
+      const last = parsed[parsed.length - 1];
+      const durSec = Number(meta['Durata_s']) || Math.max(1, last.s + 1);
+      const distM = Number(meta['Distanza_m']) || last.dist;
+
+      const summary = {
+        date: meta['Data'] || '',
+        durSec,
+        distM,
+        avgSpeedKmh: Number(meta['Velocita_Media_kmh']) || getAvgSpeedKmh(distM, durSec),
+        maxSpeedKmh: Number(meta['Velocita_Max_kmh']) || maxSpdCalc,
+        elevM: Number(meta['Dislivello_Pos_m']) >= 0 && meta['Dislivello_Pos_m'] !== undefined ? Number(meta['Dislivello_Pos_m']) : elevGainCalc,
+        elevLossM: Number(meta['Perdita_Quota_m']) >= 0 && meta['Perdita_Quota_m'] !== undefined ? Number(meta['Perdita_Quota_m']) : elevLossCalc,
+        avgSlope: Number(meta['Pendenza_Media_Salita_%']) || (upDist > 0 ? (upAlt / upDist) * 100 : 0),
+        maxSlope: Number(meta['Pendenza_Max_%']) || maxSlpCalc,
+        calories: Number(meta['Calorie_kcal']) || kcalCum,
+        profile: rideProf,
+        points: parsed.length
+      };
+
+      return { records: parsed, summary, meta };
+    }
+
+    function applyGhostCSV(text, label) {
+      const res = parseRideCSV(text);
+      if (!res) {
         setStatus('CSV non valido o troppo corto');
         return;
       }
 
-      ghostData = parsed;
+      ghostData = res.records;
+      ghostLabel = label || 'Ghost CSV';
+      ghostMeta = res.summary;
       ghostIdx = 0;
-      const coords = parsed.map(p => [p.lat, p.lon]);
+      const coords = ghostData.map(p => [p.lat, p.lon]);
       if (ghostLine) map.removeLayer(ghostLine);
       if (ghostMarker) map.removeLayer(ghostMarker);
 
       ghostLine = L.polyline(coords, { color: '#a855f7', weight: 4, dashArray: '8, 8', opacity: 0.85 }).addTo(map);
       ghostMarker = L.marker(coords[0], { icon: ghostIcon, zIndexOffset: 150 }).addTo(map);
-      map.fitBounds(ghostLine.getBounds(), { padding: [30, 30] });
+      if (activeTab === 'map') {
+        map.fitBounds(ghostLine.getBounds(), { padding: [30, 30] });
+      }
 
       elGhostOverlay.style.display = 'block';
       elGhostGap.textContent = 'Pronto';
       elGhostGap.className = '';
-      elGhostInfo.textContent = `${parsed[parsed.length - 1].s} s · ${(parsed[parsed.length - 1].dist / 1000).toFixed(2)} km`;
-      setStatus(`Ghost caricato: ${label ? label + ' · ' : ''}${parsed.length} punti`);
+      elGhostInfo.textContent = `${ghostData[ghostData.length - 1].s} s · ${(ghostData[ghostData.length - 1].dist / 1000).toFixed(2)} km`;
+      setStatus(`Ghost caricato: ${ghostLabel} · ${ghostData.length} punti`);
       ghostModal.classList.remove('open');
     }
 
+    // --- Schermo 3: Riepilogo e Grafico Canvas HiDPI ---
+    function refreshSummarySelector() {
+      const rides = loadRideIndex();
+      const prev = selectedSummaryKey;
+      rideSelector.innerHTML = '';
+
+      const optCur = document.createElement('option');
+      optCur.value = '__current__';
+      optCur.textContent = records.length > 0
+        ? `Giro attuale (${(totalDist / 1000).toFixed(2)} km · ${fmtTime(elapsedSec)})`
+        : 'Giro attuale (vuoto)';
+      rideSelector.appendChild(optCur);
+
+      if (ghostData.length > 1) {
+        const optGhost = document.createElement('option');
+        optGhost.value = '__ghost__';
+        optGhost.textContent = `Ghost caricato: ${ghostLabel}`;
+        rideSelector.appendChild(optGhost);
+      }
+
+      for (const r of rides) {
+        const opt = document.createElement('option');
+        opt.value = r.name;
+        const clean = r.name.replace(/\.csv$/i, '');
+        opt.textContent = `${clean} (${(r.distM / 1000).toFixed(2)} km)`;
+        rideSelector.appendChild(opt);
+      }
+
+      const validValues = Array.from(rideSelector.options).map(o => o.value);
+      if (validValues.includes(prev)) {
+        rideSelector.value = prev;
+      } else if (records.length > 0) {
+        rideSelector.value = '__current__';
+      } else if (rides.length > 0) {
+        rideSelector.value = rides[0].name;
+      } else {
+        rideSelector.value = '__current__';
+      }
+      selectedSummaryKey = rideSelector.value;
+    }
+
+    function getSelectedRideData() {
+      if (selectedSummaryKey === '__current__') {
+        return {
+          kind: 'current',
+          summary: currentSummaryObj(),
+          records: records,
+          fileName: lastSavedName
+        };
+      }
+      if (selectedSummaryKey === '__ghost__') {
+        return {
+          kind: 'ghost',
+          summary: ghostMeta && ghostMeta.distM !== undefined ? ghostMeta : null,
+          records: ghostData,
+          fileName: sanitizeName(ghostLabel)
+        };
+      }
+      const csv = getRideCsvFromStorage(selectedSummaryKey);
+      const parsed = parseRideCSV(csv);
+      if (!parsed) return null;
+      const idxItem = loadRideIndex().find(x => x.name === selectedSummaryKey);
+      const s = { ...parsed.summary };
+      if (idxItem) {
+        if (idxItem.avgSpeedKmh !== undefined) s.avgSpeedKmh = idxItem.avgSpeedKmh;
+        if (idxItem.maxSpeedKmh !== undefined) s.maxSpeedKmh = idxItem.maxSpeedKmh;
+        if (idxItem.elevLossM !== undefined) s.elevLossM = idxItem.elevLossM;
+        if (idxItem.calories !== undefined) s.calories = idxItem.calories;
+        if (idxItem.profile) s.profile = idxItem.profile;
+      }
+      return { kind: 'saved', summary: s, records: parsed.records, fileName: selectedSummaryKey, csv };
+    }
+
+    function renderSummaryView() {
+      const data = getSelectedRideData();
+      currentChartHoverIdx = null;
+
+      if (!data || !data.summary || data.records.length < 2) {
+        const s = data && data.summary ? data.summary : currentSummaryObj();
+        sumDist.innerHTML = `${((s.distM || 0) / 1000).toFixed(2)} <span class="unit">km</span>`;
+        sumTime.textContent = fmtTime(s.durSec || 0);
+        sumKcal.innerHTML = `${Math.round(s.calories || 0)} <span class="unit">kcal</span>`;
+        sumMaxSpd.innerHTML = `${(s.maxSpeedKmh || 0).toFixed(1)} <span class="unit">km/h</span>`;
+        sumAvgSpd.innerHTML = `${(s.avgSpeedKmh || 0).toFixed(1)} <span class="unit">km/h</span>`;
+        sumMaxSlope.innerHTML = `${(s.maxSlope || 0).toFixed(1)} <span class="unit">%</span>`;
+        sumAvgSlope.innerHTML = `${(s.avgSlope || 0).toFixed(1)} <span class="unit">%</span>`;
+        sumElevGain.innerHTML = `${Math.round(s.elevM || 0)} <span class="unit">m</span>`;
+        sumElevLoss.innerHTML = `${Math.round(s.elevLossM || 0)} <span class="unit">m</span>`;
+        sumMeta.textContent = data && data.kind === 'current' && records.length === 0
+          ? 'Nessun dato ancora registrato: avvia un giro (o Demo) da Mappa.'
+          : 'Dati insufficienti per disegnare il grafico.';
+        sumBtnSave.disabled = records.length === 0 || data.kind !== 'current';
+        sumBtnAction.disabled = true;
+        currentChartRecords = [];
+        drawSlopeChart();
+        updateBandBreakdown([]);
+        return;
+      }
+
+      const s = data.summary;
+      const p = s.profile || profile;
+      sumDist.innerHTML = `${((s.distM || 0) / 1000).toFixed(2)} <span class="unit">km</span>`;
+      sumTime.textContent = fmtTime(s.durSec || 0);
+      sumKcal.innerHTML = `${Math.round(s.calories || 0)} <span class="unit">kcal</span>`;
+      sumMaxSpd.innerHTML = `${(s.maxSpeedKmh || 0).toFixed(1)} <span class="unit">km/h</span>`;
+      sumAvgSpd.innerHTML = `${(s.avgSpeedKmh || 0).toFixed(1)} <span class="unit">km/h</span>`;
+      sumMaxSlope.innerHTML = `${(s.maxSlope || 0).toFixed(1)} <span class="unit">%</span>`;
+      sumAvgSlope.innerHTML = `${(s.avgSlope || 0).toFixed(1)} <span class="unit">%</span>`;
+      sumElevGain.innerHTML = `${Math.round(s.elevM || 0)} <span class="unit">m</span>`;
+      sumElevLoss.innerHTML = `${Math.round(s.elevLossM || 0)} <span class="unit">m</span>`;
+
+      const dateTxt = s.date ? `${s.date.replace('_', ' ')} · ` : '';
+      sumMeta.textContent = `${dateTxt}${bikeParams(p.bikeType).label} · ${p.personWeightKg} kg · ${p.age} anni · bici ${p.bikeWeightKg} kg`;
+
+      if (data.kind === 'current') {
+        sumBtnSave.disabled = records.length === 0;
+        sumBtnSave.textContent = 'Salva Giro';
+        sumBtnAction.disabled = records.length === 0;
+        sumBtnAction.textContent = 'Scarica CSV';
+      } else if (data.kind === 'saved') {
+        sumBtnSave.disabled = false;
+        sumBtnSave.textContent = 'Carica Ghost';
+        sumBtnAction.disabled = false;
+        sumBtnAction.textContent = 'Scarica CSV';
+      } else {
+        sumBtnSave.disabled = true;
+        sumBtnSave.textContent = 'Già Ghost';
+        sumBtnAction.disabled = false;
+        sumBtnAction.textContent = 'Scarica CSV';
+      }
+
+      currentChartRecords = data.records;
+      chartTooltip.textContent = 'Tocca o trascina sul grafico per leggere i dettagli del tratto';
+      updateBandBreakdown(currentChartRecords);
+      drawSlopeChart();
+    }
+
+    function updateBandBreakdown(recs) {
+      let tot = 0;
+      const counts = { blue: 0, yellow: 0, orange: 0, red: 0 };
+      for (let i = 1; i < recs.length; i++) {
+        const dd = Math.max(0.01, (recs[i].dist || 0) - (recs[i - 1].dist || 0));
+        const b = slopeBand(recs[i].slp).key;
+        counts[b] += dd;
+        tot += dd;
+      }
+      const fmt = v => tot > 0 ? `${Math.round((v / tot) * 100)}%` : '0%';
+      pctBlue.textContent = fmt(counts.blue);
+      pctYellow.textContent = fmt(counts.yellow);
+      pctOrange.textContent = fmt(counts.orange);
+      pctRed.textContent = fmt(counts.red);
+    }
+
+    function drawSlopeChart() {
+      const wrap = slopeChart.parentElement;
+      const cssW = wrap.clientWidth || 320;
+      const cssH = wrap.clientHeight || 225;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      slopeChart.width = Math.round(cssW * dpr);
+      slopeChart.height = Math.round(cssH * dpr);
+
+      const ctx = slopeChart.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const recs = currentChartRecords;
+      if (!recs || recs.length < 2) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 13px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Nessun percorso da visualizzare', cssW / 2, cssH / 2);
+        chartBounds = null;
+        return;
+      }
+
+      const padL = 44, padR = 14, padT = 16, padB = 28;
+      const plotW = Math.max(40, cssW - padL - padR);
+      const plotH = Math.max(40, cssH - padT - padB);
+
+      const distArr = recs.map(r => (r.dist || 0) / 1000);
+      const minX = distArr[0];
+      const maxX = Math.max(minX + 0.01, distArr[distArr.length - 1]);
+      const spanX = maxX - minX;
+
+      let yVals, minY, maxY;
+      if (chartMode === 'alt') {
+        yVals = recs.map(r => r.alt || 0);
+        const rawMin = Math.min(...yVals);
+        const rawMax = Math.max(...yVals);
+        const span = Math.max(16, rawMax - rawMin);
+        minY = rawMin - span * 0.12;
+        maxY = rawMax + span * 0.15;
+      } else {
+        yVals = recs.map(r => r.slp || 0);
+        const rawMin = Math.min(...yVals);
+        const rawMax = Math.max(...yVals);
+        minY = Math.min(-5, Math.floor(rawMin - 2));
+        maxY = Math.max(18, Math.ceil(rawMax + 2));
+      }
+      const spanY = Math.max(1, maxY - minY);
+
+      const xToPx = x => padL + ((x - minX) / spanX) * plotW;
+      const yToPx = y => padT + plotH - ((y - minY) / spanY) * plotH;
+      const baseZeroY = chartMode === 'alt' ? (padT + plotH) : Math.max(padT, Math.min(padT + plotH, yToPx(0)));
+
+      chartBounds = { padL, padR, padT, padB, plotW, plotH, minX, maxX, xToPx, yToPx, distArr, yVals };
+
+      // Griglia e assi
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.lineWidth = 1;
+
+      const yTicks = 4;
+      for (let i = 0; i <= yTicks; i++) {
+        const val = minY + (spanY * i) / yTicks;
+        const py = yToPx(val);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(padL, py);
+        ctx.lineTo(padL + plotW, py);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        const lbl = chartMode === 'alt' ? `${Math.round(val)} m` : `${Math.round(val)}%`;
+        ctx.fillText(lbl, padL - 6, py);
+      }
+
+      // Linee di soglia 5%, 10%, 15% nella vista Pendenza
+      if (chartMode === 'slp') {
+        const refs = [
+          { v: 0, c: 'rgba(148,163,184,0.45)', dash: [] },
+          { v: 5, c: 'rgba(56,189,248,0.45)', dash: [4, 4] },
+          { v: 10, c: 'rgba(250,204,21,0.5)', dash: [4, 4] },
+          { v: 15, c: 'rgba(239,68,68,0.55)', dash: [4, 4] }
+        ];
+        for (const ref of refs) {
+          if (ref.v < minY || ref.v > maxY) continue;
+          const py = yToPx(ref.v);
+          ctx.save();
+          ctx.setLineDash(ref.dash);
+          ctx.strokeStyle = ref.c;
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Etichette asse X (Distanza km)
+      const xTicks = 4;
+      for (let i = 0; i <= xTicks; i++) {
+        const val = minX + (spanX * i) / xTicks;
+        const px = xToPx(val);
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = i === 0 ? 'left' : (i === xTicks ? 'right' : 'center');
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${val.toFixed(spanX < 1 ? 2 : 1)} km`, px, padT + plotH + 8);
+      }
+
+      // Riempimento leggero per segmento colorato
+      for (let i = 1; i < recs.length; i++) {
+        const x1 = xToPx(distArr[i - 1]), y1 = yToPx(yVals[i - 1]);
+        const x2 = xToPx(distArr[i]),     y2 = yToPx(yVals[i]);
+        const col = slopeBand(recs[i].slp);
+        ctx.fillStyle = col.fill;
+        ctx.beginPath();
+        ctx.moveTo(x1, baseZeroY);
+        ctx.lineTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x2, baseZeroY);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Linea principale colorata per fascia pendenza
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 1; i < recs.length; i++) {
+        const x1 = xToPx(distArr[i - 1]), y1 = yToPx(yVals[i - 1]);
+        const x2 = xToPx(distArr[i]),     y2 = yToPx(yVals[i]);
+        const col = slopeBand(recs[i].slp);
+        ctx.strokeStyle = col.line;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // Cursore touch / hover
+      if (currentChartHoverIdx !== null && recs[currentChartHoverIdx]) {
+        const hi = currentChartHoverIdx;
+        const px = xToPx(distArr[hi]);
+        const py = yToPx(yVals[hi]);
+        const col = slopeBand(recs[hi].slp);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px, padT);
+        ctx.lineTo(px, padT + plotH);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = col.line;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function handleChartPointer(ev) {
+      if (!chartBounds || currentChartRecords.length < 2) return;
+      const rect = slopeChart.getBoundingClientRect();
+      const px = ev.clientX - rect.left;
+      const ratio = Math.max(0, Math.min(1, (px - chartBounds.padL) / chartBounds.plotW));
+      const targetDist = chartBounds.minX + ratio * (chartBounds.maxX - chartBounds.minX);
+
+      let bestIdx = 0;
+      let bestDiff = Infinity;
+      for (let i = 0; i < chartBounds.distArr.length; i++) {
+        const d = Math.abs(chartBounds.distArr[i] - targetDist);
+        if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+      }
+      currentChartHoverIdx = bestIdx;
+      const r = currentChartRecords[bestIdx];
+      const kcalTxt = r.kcal !== null && r.kcal !== undefined ? ` · ${Math.round(r.kcal)} kcal` : '';
+      chartTooltip.textContent = `${((r.dist || 0) / 1000).toFixed(2)} km · ${Math.round(r.alt || 0)} m · ${(r.slp || 0).toFixed(1)}% · ${(r.spd || 0).toFixed(1)} km/h${kcalTxt}`;
+      drawSlopeChart();
+    }
+
+    let chartDragging = false;
+    slopeChart.addEventListener('pointerdown', ev => {
+      chartDragging = true;
+      handleChartPointer(ev);
+    });
+    slopeChart.addEventListener('pointermove', ev => {
+      if (chartDragging || ev.pointerType === 'mouse') handleChartPointer(ev);
+    });
+    window.addEventListener('pointerup', () => { chartDragging = false; });
+    window.addEventListener('resize', () => {
+      if (activeTab === 'summary') drawSlopeChart();
+    });
+
+    chartModeAlt.addEventListener('click', () => {
+      chartMode = 'alt';
+      chartModeAlt.classList.add('active');
+      chartModeSlp.classList.remove('active');
+      drawSlopeChart();
+    });
+    chartModeSlp.addEventListener('click', () => {
+      chartMode = 'slp';
+      chartModeSlp.classList.add('active');
+      chartModeAlt.classList.remove('active');
+      drawSlopeChart();
+    });
+
+    rideSelector.addEventListener('change', () => {
+      selectedSummaryKey = rideSelector.value;
+      renderSummaryView();
+    });
+
+    sumBtnSave.addEventListener('click', () => {
+      const data = getSelectedRideData();
+      if (!data) return;
+      if (data.kind === 'current') {
+        if (records.length === 0) return;
+        saveNameInput.value = defaultRideName();
+        saveModal.classList.add('open');
+      } else if (data.kind === 'saved' && data.csv) {
+        applyGhostCSV(data.csv, data.fileName.replace(/\.csv$/i, ''));
+        switchTab('map');
+      }
+    });
+
+    sumBtnAction.addEventListener('click', () => {
+      const data = getSelectedRideData();
+      if (!data || !data.records || data.records.length === 0) return;
+      const fn = data.fileName || (defaultRideName() + '.csv');
+      const csv = data.csv || buildCSV(data.summary, data.records);
+      downloadCSV(fn, csv);
+      setStatus(`CSV scaricato: ${fn}`);
+    });
+
+    // --- Modale Giri salvati / Ghost ---
     function openRideListModal() {
       const rides = loadRideIndex();
       rideListEl.innerHTML = '';
@@ -864,7 +1944,9 @@
 
           const meta = document.createElement('div');
           meta.className = 'ride-meta';
-          meta.textContent = `${(r.distM / 1000).toFixed(2)} km · ${fmtTime(r.durSec)} · +${Math.round(r.elevM)} m · Max ${Number(r.maxSlope || 0).toFixed(1)}%`;
+          const kcalStr = r.calories !== undefined ? ` · ${Math.round(r.calories)} kcal` : '';
+          const lossStr = r.elevLossM !== undefined ? ` / -${Math.round(r.elevLossM)} m` : '';
+          meta.textContent = `${(r.distM / 1000).toFixed(2)} km · ${fmtTime(r.durSec)} · +${Math.round(r.elevM)} m${lossStr} · Max ${Number(r.maxSlope || 0).toFixed(1)}%${kcalStr}`;
 
           const btns = document.createElement('div');
           btns.className = 'ride-btns';
@@ -876,6 +1958,16 @@
           bLoad.onclick = () => {
             const csv = getRideCsvFromStorage(r.name);
             applyGhostCSV(csv, r.name.replace(/\.csv$/i, ''));
+          };
+
+          const bChart = document.createElement('button');
+          bChart.className = 'rb-chart';
+          bChart.type = 'button';
+          bChart.textContent = 'Grafico';
+          bChart.onclick = () => {
+            ghostModal.classList.remove('open');
+            selectedSummaryKey = r.name;
+            switchTab('summary');
           };
 
           const bExp = document.createElement('button');
@@ -900,9 +1992,10 @@
               deleteRideFromStorage(r.name);
               item.remove();
               setStatus(`Eliminato: ${r.name}`);
+              if (activeTab === 'summary') { refreshSummarySelector(); renderSummaryView(); }
             } else {
               pendingDeleteTag = r.name;
-              bDel.textContent = 'Conferma?';
+              bDel.textContent = 'Sicuro?';
               bDel.classList.add('confirm');
               clearTimeout(pendingDeleteTimer);
               pendingDeleteTimer = setTimeout(() => {
@@ -914,6 +2007,7 @@
           };
 
           btns.appendChild(bLoad);
+          btns.appendChild(bChart);
           btns.appendChild(bExp);
           btns.appendChild(bDel);
           item.appendChild(title);
@@ -926,7 +2020,7 @@
       ghostModal.classList.add('open');
     }
 
-    // --- Eventi UI ---
+    // --- Eventi Controlli Principali ---
     elBadge.addEventListener('click', () => {
       if (!demoMode) startRealGPS();
     });
@@ -937,9 +2031,13 @@
       totalDist = 0;
       currentSlope = 0;
       maxSlope = 0;
+      maxSpeedKmh = 0;
       elevGain = 0;
+      elevLoss = 0;
       elevGainUphill = 0;
       distUphill = 0;
+      totalCalories = 0;
+      lastSavedName = null;
       smoothAlt = null;
       lastTrackPt = null;
       lastSlopeRef = null;
@@ -948,10 +2046,11 @@
       records = [];
       userLine.setLatLngs([]);
       ghostIdx = 0;
-      demoSec = 0;
+      demoDist = 0;
       demoPrevPt = null;
       followMe = true;
       btnFollow.classList.add('active');
+      selectedSummaryKey = '__current__';
 
       if (ghostData.length > 0 && ghostMarker) {
         ghostMarker.setLatLng([ghostData[0].lat, ghostData[0].lon]);
@@ -995,7 +2094,11 @@
       btnPause.textContent = 'PAUSA';
       btnStop.disabled = true;
       updateUI();
-      setStatus(`Fermato: ${records.length} punti pronti. Premi Salva Giro.`);
+      setStatus(`Fermato: ${records.length} punti pronti. Vedi Riepilogo o salva il giro.`);
+      if (records.length >= 2) {
+        selectedSummaryKey = '__current__';
+        switchTab('summary');
+      }
     });
 
     btnDemo.addEventListener('click', () => {
@@ -1004,7 +2107,7 @@
       if (demoMode) {
         stopRealGPS();
         setBadge('DEMO', 'warn');
-        setStatus('Demo attiva: premi START per simulare il percorso');
+        setStatus('Demo attiva: premi START per simulare salite e discese');
       } else {
         setBadge('GPS off', '');
         if (state === 'recording') startRealGPS();
@@ -1020,6 +2123,8 @@
 
     clearGhostBtn.addEventListener('click', () => {
       ghostData = [];
+      ghostLabel = '';
+      ghostMeta = {};
       ghostIdx = 0;
       if (ghostMarker) { map.removeLayer(ghostMarker); ghostMarker = null; }
       if (ghostLine) { map.removeLayer(ghostLine); ghostLine = null; }
@@ -1045,20 +2150,18 @@
 
     saveConfirmBtn.addEventListener('click', () => {
       const fileName = sanitizeName(saveNameInput.value);
-      const csv = buildCSV();
-      const summary = {
-        date: defaultRideName().replace(/^giro_/, ''),
-        durSec: elapsedSec,
-        distM: totalDist,
-        elevM: elevGain,
-        avgSlope: getAvgUphillSlope(),
-        maxSlope: maxSlope,
-        points: records.length
-      };
+      const summary = currentSummaryObj();
+      const csv = buildCSV(summary, records);
       saveModal.classList.remove('open');
       const res = saveRideToStorage(fileName, csv, summary);
       if (res.ok) {
+        lastSavedName = fileName;
+        selectedSummaryKey = fileName;
         setStatus(`Salvato nell'app: ${fileName.replace(/\.csv$/i, '')}`);
+        if (activeTab === 'summary') {
+          refreshSummarySelector();
+          renderSummaryView();
+        }
       } else {
         downloadCSV(fileName, csv);
         setStatus(`Memoria app piena (${res.error}): scaricato come CSV`);
@@ -1077,6 +2180,9 @@
       reader.readAsText(file);
       fileInput.value = '';
     });
+
+    // Inizializza stato profilo
+    renderProfileForm();
   </script>
 </body>
 </html>
