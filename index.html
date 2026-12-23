@@ -371,6 +371,64 @@
     }
     .tab-icon { font-size: 16px; line-height: 1; }
 
+    /* Toggle risparmio batteria in Profilo */
+    .saver-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; background: var(--card); border: 1px solid #1e293b;
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .saver-row-text { display: flex; flex-direction: column; gap: 2px; }
+    .saver-row-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .saver-row-sub { font-size: 11px; color: var(--muted); }
+    .switch-btn {
+      flex-shrink: 0; min-width: 62px;
+      border: 1.5px solid #475569; background: #0f172a; color: var(--muted);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 800;
+      cursor: pointer;
+    }
+    .switch-btn.on {
+      background: var(--green); border-color: var(--green); color: #052e16;
+    }
+
+    /* Schermo nero risparmio batteria (solo dati bianchi in grande) */
+    #powerSaverOverlay {
+      position: fixed; inset: 0; z-index: 2000;
+      background: #000000; color: #ffffff;
+      display: none; flex-direction: column;
+      justify-content: space-evenly; align-items: center;
+      padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      user-select: none; -webkit-user-select: none;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    #powerSaverOverlay.active { display: flex; }
+    .ps-metric {
+      width: 100%; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .ps-label {
+      font-size: clamp(13px, 3.6vw, 18px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .ps-value-wrap {
+      display: flex; align-items: baseline; justify-content: center; gap: 8px;
+    }
+    .ps-value {
+      font-size: clamp(60px, min(21vw, 15vh), 132px);
+      font-weight: 800;
+      line-height: 0.98;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+    .ps-unit {
+      font-size: clamp(18px, min(5.2vw, 3.8vh), 30px);
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.80);
+    }
+
     /* Modali */
     .modal-bg {
       position: fixed; inset: 0; z-index: 1000;
@@ -591,6 +649,18 @@
       </div>
       <p class="panel-sub" id="profFormulaNote">Le calorie combinano potenza meccanica stimata alle gambe (peso totale, pendenza, attriti e velocità con rendimento muscolare ~22%) e metabolismo basale legato a peso ed età.</p>
     </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">Risparmio batteria</h2>
+      <div class="saver-row">
+        <div class="saver-row-text">
+          <span class="saver-row-title">Schermo nero dopo 5 minuti</span>
+          <span class="saver-row-sub">Durante il giro mostra solo velocità, pendenza e distanza in bianco. Tocca lo schermo per riattivarlo 5 min.</span>
+        </div>
+        <button id="saverToggleBtn" class="switch-btn on" type="button" aria-pressed="true">ON</button>
+      </div>
+      <button id="btnTestSaver" class="btn-sec" type="button">Prova schermo nero ora</button>
+    </div>
   </section>
 
   <!-- SCHERMO 3: RIEPILOGO DATI & GRAFICO PENDENZA A COLORI -->
@@ -742,7 +812,7 @@
       <ul class="guide-list">
         <li><strong>Segui posizione:</strong> se sposti la mappa col dito, l'inseguimento si ferma; premi <span class="guide-chip blue">Segui</span> in basso a destra per tornare centrato su di te.</li>
         <li><strong>Connessione e offline:</strong> l'app si apre anche senza rete dopo la prima visita; i tasselli stradali di OpenStreetMap richiedono invece connessione dati per caricarsi.</li>
-        <li><strong>Schermo acceso:</strong> durante la registrazione l'app prova a mantenere attivo lo schermo (Wake Lock), finché rimane in primo piano.</li>
+        <li><strong>Schermo acceso e risparmio batteria:</strong> durante la registrazione l'app prova a mantenere attivo lo schermo (Wake Lock). Dopo <strong>5 minuti senza tocchi</strong> passa a uno <strong>schermo nero</strong> con soli velocità, pendenza e distanza in bianco grande (utile soprattutto su schermi OLED/AMOLED e riducendo i ridisegni della mappa). Tocca un punto qualsiasi per riattivare la schermata normale per altri 5 minuti. Puoi disattivarlo o provarlo subito in <span class="guide-chip">Profilo</span>.</li>
         <li><strong>Installazione su Android:</strong> aprila in Chrome e tocca <span class="guide-chip blue">Installa</span> (o menu <strong>⋮ → Installa app</strong>). I dati restano salvati solo in questo browser/dispositivo.</li>
       </ul>
     </div>
@@ -771,7 +841,7 @@
       </details>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v4 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v5 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -793,6 +863,31 @@
       <span>Istruzioni</span>
     </button>
   </nav>
+
+  <!-- Schermo nero risparmio batteria -->
+  <div id="powerSaverOverlay" role="button" tabindex="0" aria-label="Schermo risparmio batteria attivo. Tocca per riattivare la schermata normale">
+    <div class="ps-metric">
+      <div class="ps-label">Velocità</div>
+      <div class="ps-value-wrap">
+        <span class="ps-value" id="psSpeed">0.0</span>
+        <span class="ps-unit">km/h</span>
+      </div>
+    </div>
+    <div class="ps-metric">
+      <div class="ps-label">Pendenza</div>
+      <div class="ps-value-wrap">
+        <span class="ps-value" id="psSlope">0.0</span>
+        <span class="ps-unit">%</span>
+      </div>
+    </div>
+    <div class="ps-metric">
+      <div class="ps-label">Distanza</div>
+      <div class="ps-value-wrap">
+        <span class="ps-value" id="psDist">0.00</span>
+        <span class="ps-unit">km</span>
+      </div>
+    </div>
+  </div>
 
   <!-- Modale Salvataggio -->
   <div id="saveModal" class="modal-bg">
@@ -853,6 +948,8 @@
     const STORAGE_PREFIX = 'bici_ghost_ride_v1_';
     const STORAGE_INDEX_KEY = 'bici_ghost_index_v1';
     const PROFILE_KEY = 'bici_ghost_profile_v1';
+    const SAVER_KEY = 'bici_ghost_saver_v1';
+    const SAVER_TIMEOUT_MS = 5 * 60 * 1000; // 5 minuti di inattività
 
     const ASSIST_LEVELS = {
       off:   { label: 'Off',   pct: '0%',    factor: 0.0 },
@@ -913,6 +1010,19 @@
 
     function saveProfile(p) {
       localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+    }
+
+    function loadSaverPref() {
+      try {
+        const raw = localStorage.getItem(SAVER_KEY);
+        return raw === null ? true : raw === '1';
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function saveSaverPref(enabled) {
+      try { localStorage.setItem(SAVER_KEY, enabled ? '1' : '0'); } catch (_) {}
     }
 
     let profile = loadProfile();
@@ -1063,6 +1173,13 @@
     let timerId = null;
     let wakeLock = null;
 
+    // Stato schermo nero risparmio batteria
+    let saverEnabled = loadSaverPref();
+    let saverActive = false;
+    let saverTimerId = null;
+    let lastActivityTs = Date.now();
+    let mapNeedsSync = false;
+
     let currentFix = null;      // { lat, lon, alt, speedKmh, accuracy }
     let smoothAlt = null;
     let lastTrackPt = null;
@@ -1153,6 +1270,12 @@
     const pillMotorCut = document.getElementById('pillMotorCut');
     const profRiderShare = document.getElementById('profRiderShare');
     const profFormulaNote = document.getElementById('profFormulaNote');
+    const saverToggleBtn = document.getElementById('saverToggleBtn');
+    const btnTestSaver = document.getElementById('btnTestSaver');
+    const powerSaverOverlay = document.getElementById('powerSaverOverlay');
+    const psSpeed = document.getElementById('psSpeed');
+    const psSlope = document.getElementById('psSlope');
+    const psDist = document.getElementById('psDist');
 
     // Riepilogo DOM
     const rideSelector = document.getElementById('rideSelector');
@@ -1369,7 +1492,101 @@
       return (distM / 1000) / (durSec / 3600);
     }
 
+    function updatePowerSaverValues() {
+      const spd = currentFix ? currentFix.speedKmh : 0;
+      psSpeed.textContent = spd.toFixed(1);
+      psSlope.textContent = currentSlope.toFixed(1);
+      psDist.textContent = (totalDist / 1000).toFixed(2);
+    }
+
+    function clearSaverTimer() {
+      if (saverTimerId !== null) {
+        clearTimeout(saverTimerId);
+        saverTimerId = null;
+      }
+    }
+
+    function canAutoSaverRun() {
+      return saverEnabled && (state === 'recording' || state === 'paused');
+    }
+
+    function schedulePowerSaver() {
+      clearSaverTimer();
+      if (!canAutoSaverRun() || saverActive) return;
+      const elapsed = Date.now() - lastActivityTs;
+      const waitMs = Math.max(250, SAVER_TIMEOUT_MS - elapsed);
+      saverTimerId = setTimeout(() => {
+        saverTimerId = null;
+        if (!canAutoSaverRun() || saverActive) return;
+        if (Date.now() - lastActivityTs >= SAVER_TIMEOUT_MS - 100) {
+          enterPowerSaver();
+        } else {
+          schedulePowerSaver();
+        }
+      }, waitMs);
+    }
+
+    function enterPowerSaver() {
+      clearSaverTimer();
+      updatePowerSaverValues();
+      saverActive = true;
+      powerSaverOverlay.classList.add('active');
+    }
+
+    function syncMapAfterSaver() {
+      if (mapNeedsSync) {
+        mapNeedsSync = false;
+        userLine.setLatLngs(userPath);
+        if (currentFix) userMarker.setLatLng([currentFix.lat, currentFix.lon]);
+        if (ghostData.length > 0 && ghostMarker) {
+          const gp = ghostData[ghostIdx];
+          if (gp) ghostMarker.setLatLng([gp.lat, gp.lon]);
+        }
+      }
+      if (activeTab === 'map') {
+        setTimeout(() => {
+          map.invalidateSize();
+          if (followMe && currentFix) map.panTo([currentFix.lat, currentFix.lon], { animate: false });
+        }, 40);
+      }
+    }
+
+    function exitPowerSaver(resetTimer) {
+      if (!saverActive) return;
+      saverActive = false;
+      powerSaverOverlay.classList.remove('active');
+      updateUI();
+      syncMapAfterSaver();
+      if (resetTimer && canAutoSaverRun()) {
+        lastActivityTs = Date.now();
+        schedulePowerSaver();
+      }
+    }
+
+    function stopPowerSaverCycle() {
+      clearSaverTimer();
+      if (saverActive) {
+        exitPowerSaver(false);
+      }
+    }
+
+    function noteUserActivity() {
+      if (saverActive || !canAutoSaverRun()) return;
+      lastActivityTs = Date.now();
+      schedulePowerSaver();
+    }
+
+    function renderSaverSetting() {
+      saverToggleBtn.classList.toggle('on', saverEnabled);
+      saverToggleBtn.textContent = saverEnabled ? 'ON' : 'OFF';
+      saverToggleBtn.setAttribute('aria-pressed', saverEnabled ? 'true' : 'false');
+    }
+
     function updateUI() {
+      if (saverActive) {
+        updatePowerSaverValues();
+        return;
+      }
       const spd = currentFix ? currentFix.speedKmh : 0;
       const band = slopeBand(currentSlope);
       elSpeed.innerHTML = `${spd.toFixed(1)} <span class="unit">km/h</span>`;
@@ -1400,8 +1617,15 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && state === 'recording') {
-        requestWakeLock();
+      if (document.visibilityState === 'visible') {
+        if (state === 'recording') requestWakeLock();
+        if (canAutoSaverRun() && !saverActive) {
+          if (Date.now() - lastActivityTs >= SAVER_TIMEOUT_MS) {
+            enterPowerSaver();
+          } else {
+            schedulePowerSaver();
+          }
+        }
       }
     });
 
@@ -1440,12 +1664,17 @@
 
       if (!demoMode) demoBase = [lat, lon];
 
-      userMarker.setLatLng([lat, lon]);
-      if (!hasCenteredOnce) {
-        hasCenteredOnce = true;
-        map.setView([lat, lon], 16);
-      } else if (followMe && activeTab === 'map') {
-        map.panTo([lat, lon], { animate: true, duration: 0.35 });
+      if (saverActive) {
+        mapNeedsSync = true;
+        if (!hasCenteredOnce) hasCenteredOnce = true;
+      } else {
+        userMarker.setLatLng([lat, lon]);
+        if (!hasCenteredOnce) {
+          hasCenteredOnce = true;
+          map.setView([lat, lon], 16);
+        } else if (followMe && activeTab === 'map') {
+          map.panTo([lat, lon], { animate: true, duration: 0.35 });
+        }
       }
 
       if (state !== 'recording') {
@@ -1462,14 +1691,16 @@
       if (lastTrackPt === null) {
         lastTrackPt = { lat, lon };
         userPath.push([lat, lon]);
-        userLine.setLatLngs(userPath);
+        if (saverActive) mapNeedsSync = true;
+        else userLine.setLatLngs(userPath);
       } else {
         const dStep = distMeters(lastTrackPt.lat, lastTrackPt.lon, lat, lon);
         if (dStep >= 1.5 && dStep < 150) {
           totalDist += dStep;
           lastTrackPt = { lat, lon };
           userPath.push([lat, lon]);
-          userLine.setLatLngs(userPath);
+          if (saverActive) mapNeedsSync = true;
+          else userLine.setLatLngs(userPath);
         }
       }
 
@@ -1608,15 +1839,22 @@
           ghostIdx++;
         }
         const gp = ghostData[ghostIdx];
-        if (ghostMarker) ghostMarker.setLatLng([gp.lat, gp.lon]);
-        const gap = Math.round(totalDist - gp.dist);
-        const sign = gap >= 0 ? '+' : '';
-        elGhostGap.textContent = `${sign}${gap} m`;
-        elGhostGap.className = gap >= 0 ? 'ahead' : 'behind';
-        elGhostInfo.textContent = `${gp.spd.toFixed(1)} km/h · ${gp.slp.toFixed(1)}%`;
-        elGhostOverlay.style.display = 'block';
+        if (!saverActive) {
+          if (ghostMarker) ghostMarker.setLatLng([gp.lat, gp.lon]);
+          const gap = Math.round(totalDist - gp.dist);
+          const sign = gap >= 0 ? '+' : '';
+          elGhostGap.textContent = `${sign}${gap} m`;
+          elGhostGap.className = gap >= 0 ? 'ahead' : 'behind';
+          elGhostInfo.textContent = `${gp.spd.toFixed(1)} km/h · ${gp.slp.toFixed(1)}%`;
+          elGhostOverlay.style.display = 'block';
+        } else {
+          mapNeedsSync = true;
+        }
       }
 
+      if (canAutoSaverRun() && !saverActive && Date.now() - lastActivityTs >= SAVER_TIMEOUT_MS) {
+        enterPowerSaver();
+      }
       updateUI();
       elapsedSec++;
     }
@@ -2356,6 +2594,8 @@
 
       if (!demoMode) startRealGPS();
       requestWakeLock();
+      lastActivityTs = Date.now();
+      schedulePowerSaver();
       setStatus('Registrazione attiva (1 punto/secondo)');
 
       if (timerId) clearInterval(timerId);
@@ -2382,6 +2622,7 @@
       state = 'idle';
       if (timerId) { clearInterval(timerId); timerId = null; }
       releaseWakeLock();
+      stopPowerSaverCycle();
       btnStart.disabled = false;
       btnPause.disabled = true;
       btnPause.textContent = 'PAUSA';
@@ -2474,8 +2715,46 @@
       fileInput.value = '';
     });
 
-    // Inizializza stato profilo
+    // --- Eventi Schermo Nero Risparmio Batteria ---
+    saverToggleBtn.addEventListener('click', () => {
+      saverEnabled = !saverEnabled;
+      saveSaverPref(saverEnabled);
+      renderSaverSetting();
+      if (saverEnabled && canAutoSaverRun()) {
+        lastActivityTs = Date.now();
+        schedulePowerSaver();
+      } else if (!saverEnabled) {
+        stopPowerSaverCycle();
+      }
+    });
+
+    btnTestSaver.addEventListener('click', () => {
+      enterPowerSaver();
+    });
+
+    powerSaverOverlay.addEventListener('click', ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      exitPowerSaver(true);
+    });
+
+    powerSaverOverlay.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') {
+        ev.preventDefault();
+        exitPowerSaver(true);
+      }
+    });
+
+    ['pointerdown', 'keydown', 'wheel'].forEach(evtName => {
+      document.addEventListener(evtName, ev => {
+        if (saverActive || powerSaverOverlay.contains(ev.target)) return;
+        noteUserActivity();
+      }, { passive: true, capture: true });
+    });
+
+    // Inizializza stato profilo e risparmio batteria
     renderProfileForm();
+    renderSaverSetting();
     if (profile.bikeType === 'ebike') {
       setStatus(`Pronto (${formatBikeLabel(profile)}). Premi START o Demo.`);
     }
