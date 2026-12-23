@@ -429,6 +429,67 @@
       color: rgba(255, 255, 255, 0.80);
     }
 
+    /* Banner nuova versione / aggiornamento automatico */
+    #updateBanner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #0c4a6e;
+      border-bottom: 1px solid #38bdf8;
+      color: #f0f9ff;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+      z-index: 900;
+    }
+    #updateBanner.open { display: flex; }
+    #updateBanner.warn {
+      background: #78350f;
+      border-bottom-color: #f59e0b;
+      color: #fef3c7;
+    }
+    #updateBanner.done {
+      background: #14532d;
+      border-bottom-color: #22c55e;
+      color: #dcfce7;
+    }
+    #updateBannerMsg {
+      flex: 1;
+      line-height: 1.3;
+    }
+    .upd-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .upd-btn {
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .upd-btn.primary {
+      background: #38bdf8;
+      color: #082f49;
+    }
+    .upd-btn.secondary {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #f8fafc;
+    }
+    #updateCheckStatus {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 15px;
+    }
+
     /* Modali */
     .modal-bg {
       position: fixed; inset: 0; z-index: 1000;
@@ -491,6 +552,14 @@
       <button id="gpsBadge" class="badge" type="button" title="Tocca per attivare il GPS">GPS off</button>
     </div>
   </header>
+
+  <div id="updateBanner" role="status" aria-live="polite">
+    <span id="updateBannerMsg">Nuova versione disponibile</span>
+    <div class="upd-actions">
+      <button id="updateNowBtn" class="upd-btn primary" type="button">Aggiorna</button>
+      <button id="updateDismissBtn" class="upd-btn secondary" type="button">Dopo</button>
+    </div>
+  </div>
 
   <!-- SCHERMO 1: MAPPA E REGISTRAZIONE LIVE -->
   <section id="screenMap" class="screen active">
@@ -828,8 +897,8 @@
         <p>La modalità <span class="guide-chip amber">Demo</span> genera un anello di test da 760 m che attraversa tutte e 4 le fasce di pendenza (azzurra, gialla, arancione, rossa) più la discesa. Ricordati di disattivarla prima di uscire in strada.</p>
       </details>
       <details class="guide-faq">
-        <summary>Non vedo gli ultimi aggiornamenti dell'app</summary>
-        <p>Chiudi completamente l'app (anche dalle app recenti) e riaprila, eventualmente due volte, per permettere al browser di caricare la nuova versione. I giri salvati non vengono cancellati.</p>
+        <summary>Come funzionano gli aggiornamenti dell'app?</summary>
+        <p>Da questa versione in poi, quando apri l'app con connessione attiva, controlla automaticamente se esiste una nuova versione: se la trova mostra un avviso in alto e si aggiorna da sola (senza cancellare giri o profilo). Se stai registrando un giro o hai un percorso non salvato, aspetta che tu salvi o prema <strong>Aggiorna</strong>.</p>
       </details>
       <details class="guide-faq">
         <summary>Quanti giri posso salvare nell'app?</summary>
@@ -841,7 +910,14 @@
       </details>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v5 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="panel-box">
+      <h2 class="panel-title">Aggiornamenti</h2>
+      <p class="panel-sub">L'app verifica automaticamente le nuove versioni all'apertura quando sei online.</p>
+      <button id="btnCheckUpdate" class="btn-sec" type="button">Controlla aggiornamenti ora</button>
+      <div id="updateCheckStatus"></div>
+    </div>
+
+    <div class="guide-version">Bici Ghost · Versione v6 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -916,13 +992,288 @@
   </div>
 
   <script>
+    // --- Versione app e aggiornamento automatico ---
+    const APP_VERSION = 6;
+    const APP_VERSION_LABEL = 'v6';
+    const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
+    const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
+    let swRegistration = null;
+    let updateCheckInFlight = false;
+    let updateLastCheckTs = 0;
+    let updateCountdownTimer = null;
+    let updateTargetVersion = null;
+    let updateTargetLabel = '';
+    let updateDismissedVersion = null;
+    let updateApplying = false;
+
+    const updateBanner = document.getElementById('updateBanner');
+    const updateBannerMsg = document.getElementById('updateBannerMsg');
+    const updateNowBtn = document.getElementById('updateNowBtn');
+    const updateDismissBtn = document.getElementById('updateDismissBtn');
+    const btnCheckUpdate = document.getElementById('btnCheckUpdate');
+    const updateCheckStatus = document.getElementById('updateCheckStatus');
+
+    function isHttpContext() {
+      return location.protocol === 'http:' || location.protocol === 'https:';
+    }
+
+    function clearUpdateCountdown() {
+      if (updateCountdownTimer !== null) {
+        clearInterval(updateCountdownTimer);
+        updateCountdownTimer = null;
+      }
+    }
+
+    function hideUpdateBanner() {
+      clearUpdateCountdown();
+      updateBanner.classList.remove('open', 'warn', 'done');
+    }
+
+    function showDoneBanner(msg) {
+      clearUpdateCountdown();
+      updateBanner.classList.remove('warn');
+      updateBanner.classList.add('open', 'done');
+      updateBannerMsg.textContent = msg;
+      updateNowBtn.style.display = 'none';
+      updateDismissBtn.style.display = 'inline-block';
+      updateDismissBtn.textContent = 'OK';
+      setTimeout(() => {
+        if (updateBanner.classList.contains('done')) hideUpdateBanner();
+      }, 4500);
+    }
+
+    function canAutoReloadNow() {
+      // Non ricaricare mai durante un giro attivo/in pausa, schermo nero o con giro non salvato in memoria
+      if (typeof state === 'undefined' || typeof records === 'undefined') return false;
+      const busyRide = (state === 'recording' || state === 'paused');
+      const unsavedRide = records.length > 0 && (typeof lastSavedName === 'undefined' || lastSavedName === null);
+      const saverOn = (typeof saverActive !== 'undefined' && saverActive);
+      return !busyRide && !unsavedRide && !saverOn;
+    }
+
+    async function performAppUpdate(targetVer, targetLbl) {
+      if (updateApplying) return;
+      updateApplying = true;
+      clearUpdateCountdown();
+      updateBanner.classList.remove('warn', 'done');
+      updateBanner.classList.add('open');
+      updateBannerMsg.textContent = `Aggiornamento a ${targetLbl} in corso...`;
+      updateNowBtn.style.display = 'none';
+      updateDismissBtn.style.display = 'none';
+
+      try {
+        sessionStorage.setItem(UPDATE_ATTEMPT_KEY, `${targetVer}:${Date.now()}`);
+        sessionStorage.setItem(UPDATE_DONE_KEY, String(targetVer));
+      } catch (_) {}
+
+      try {
+        if (swRegistration) {
+          try { await swRegistration.update(); } catch (_) {}
+          const waiting = swRegistration.waiting;
+          if (waiting) {
+            await new Promise(resolve => {
+              let settled = false;
+              const done = () => { if (!settled) { settled = true; resolve(); } };
+              const onChange = () => {
+                navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+                done();
+              };
+              navigator.serviceWorker.addEventListener('controllerchange', onChange);
+              waiting.postMessage({ type: 'SKIP_WAITING' });
+              setTimeout(() => {
+                navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+                done();
+              }, 1200);
+            });
+          }
+        }
+        // Svuota solo la cache dei file dell'app (localStorage con giri e profilo NON viene toccato)
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(
+            keys.filter(k => k.startsWith('bici-ghost-')).map(k => caches.delete(k))
+          );
+        }
+      } catch (_) {}
+
+      const nextUrl = new URL(location.href);
+      nextUrl.searchParams.set('v', String(targetVer));
+      nextUrl.searchParams.set('t', String(Date.now()));
+      location.replace(nextUrl.toString());
+    }
+
+    function showUpdateAvailable(remoteVer, remoteLabel, allowAuto) {
+      if (updateApplying) return;
+      updateTargetVersion = remoteVer;
+      updateTargetLabel = remoteLabel;
+      updateNowBtn.style.display = 'inline-block';
+      updateNowBtn.textContent = 'Aggiorna';
+      updateDismissBtn.style.display = 'inline-block';
+      updateDismissBtn.textContent = 'Dopo';
+      updateBanner.classList.remove('done');
+      updateBanner.classList.add('open');
+
+      let recentAttempt = false;
+      try {
+        const raw = sessionStorage.getItem(UPDATE_ATTEMPT_KEY);
+        if (raw) {
+          const parts = raw.split(':');
+          const attVer = Number(parts[0]);
+          const attTs = Number(parts[1]);
+          if (attVer === remoteVer && isFinite(attTs) && (Date.now() - attTs) < 90000) {
+            recentAttempt = true;
+          }
+        }
+      } catch (_) {}
+
+      if (allowAuto && canAutoReloadNow() && !recentAttempt) {
+        updateBanner.classList.remove('warn');
+        let secLeft = 3;
+        updateBannerMsg.textContent = `Nuova versione ${remoteLabel} disponibile — aggiornamento tra ${secLeft} s...`;
+        clearUpdateCountdown();
+        updateCountdownTimer = setInterval(() => {
+          if (!canAutoReloadNow()) {
+            clearUpdateCountdown();
+            updateBanner.classList.add('warn');
+            updateBannerMsg.textContent = `Nuova versione ${remoteLabel} disponibile — salva il giro e premi Aggiorna`;
+            return;
+          }
+          secLeft--;
+          if (secLeft <= 0) {
+            performAppUpdate(remoteVer, remoteLabel);
+          } else {
+            updateBannerMsg.textContent = `Nuova versione ${remoteLabel} disponibile — aggiornamento tra ${secLeft} s...`;
+          }
+        }, 1000);
+      } else if (!canAutoReloadNow()) {
+        clearUpdateCountdown();
+        updateBanner.classList.add('warn');
+        updateBannerMsg.textContent = `Nuova versione ${remoteLabel} disponibile — salva il giro prima di aggiornare`;
+      } else {
+        clearUpdateCountdown();
+        updateBanner.classList.remove('warn');
+        updateBannerMsg.textContent = `Nuova versione ${remoteLabel} disponibile — tocca Aggiorna`;
+      }
+    }
+
+    async function checkForAppUpdate(manual) {
+      if (!isHttpContext() || updateApplying) {
+        if (manual && updateCheckStatus) {
+          updateCheckStatus.textContent = "Controllo disponibile solo aprendo l'app online.";
+        }
+        return;
+      }
+      if (updateCheckInFlight) return;
+      const now = Date.now();
+      if (!manual && (now - updateLastCheckTs) < 30000) return;
+
+      updateCheckInFlight = true;
+      updateLastCheckTs = now;
+      if (manual && updateCheckStatus) {
+        updateCheckStatus.textContent = 'Controllo in corso...';
+      }
+
+      try {
+        if (swRegistration) {
+          swRegistration.update().catch(() => {});
+        }
+        const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const remoteVer = Number(data && data.version);
+        const remoteLabel = (data && data.label) ? String(data.label) : `v${remoteVer}`;
+
+        if (isFinite(remoteVer) && remoteVer > APP_VERSION) {
+          if (manual && updateCheckStatus) {
+            updateCheckStatus.textContent = `Trovata nuova versione: ${remoteLabel}`;
+          }
+          if (manual || updateDismissedVersion !== remoteVer) {
+            showUpdateAvailable(remoteVer, remoteLabel, !manual ? true : canAutoReloadNow());
+          }
+        } else {
+          if (manual && updateCheckStatus) {
+            updateCheckStatus.textContent = `Sei già all'ultima versione (${APP_VERSION_LABEL}).`;
+          }
+        }
+      } catch (_) {
+        if (manual && updateCheckStatus) {
+          updateCheckStatus.textContent = 'Impossibile controllare ora (verifica la connessione).';
+        }
+      } finally {
+        updateCheckInFlight = false;
+      }
+    }
+
+    updateNowBtn.addEventListener('click', () => {
+      if (updateTargetVersion !== null) {
+        performAppUpdate(updateTargetVersion, updateTargetLabel || `v${updateTargetVersion}`);
+      }
+    });
+
+    updateDismissBtn.addEventListener('click', () => {
+      if (updateBanner.classList.contains('done')) {
+        hideUpdateBanner();
+        return;
+      }
+      if (updateTargetVersion !== null) {
+        updateDismissedVersion = updateTargetVersion;
+      }
+      hideUpdateBanner();
+    });
+
+    btnCheckUpdate.addEventListener('click', () => {
+      updateDismissedVersion = null;
+      checkForAppUpdate(true);
+    });
+
+    // Pulisce l'URL dopo un aggiornamento riuscito e mostra conferma
+    (function handlePostUpdateNotice() {
+      try {
+        const doneRaw = sessionStorage.getItem(UPDATE_DONE_KEY);
+        if (doneRaw && Number(doneRaw) <= APP_VERSION) {
+          sessionStorage.removeItem(UPDATE_DONE_KEY);
+          sessionStorage.removeItem(UPDATE_ATTEMPT_KEY);
+          if (location.search.includes('v=') && window.history && history.replaceState) {
+            history.replaceState(null, '', location.pathname + location.hash);
+          }
+          window.addEventListener('load', () => {
+            showDoneBanner(`App aggiornata alla versione ${APP_VERSION_LABEL}`);
+          });
+        }
+      } catch (_) {}
+    })();
+
     // --- Registrazione Service Worker (PWA) ---
-    if ('serviceWorker' in navigator &&
-        (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    if ('serviceWorker' in navigator && isHttpContext()) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+        navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
+          .then(reg => {
+            swRegistration = reg;
+            reg.addEventListener('updatefound', () => {
+              const nw = reg.installing;
+              if (!nw) return;
+              nw.addEventListener('statechange', () => {
+                if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                  checkForAppUpdate(false);
+                }
+              });
+            });
+            if (reg.waiting && navigator.serviceWorker.controller) {
+              checkForAppUpdate(false);
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            setTimeout(() => checkForAppUpdate(false), 400);
+          });
+      });
+    } else if (isHttpContext()) {
+      window.addEventListener('load', () => {
+        setTimeout(() => checkForAppUpdate(false), 400);
       });
     }
+
+    window.addEventListener('online', () => checkForAppUpdate(false));
 
     // --- Bottone Installazione PWA ---
     let deferredInstallPrompt = null;
@@ -1626,6 +1977,7 @@
             schedulePowerSaver();
           }
         }
+        checkForAppUpdate(false);
       }
     });
 
