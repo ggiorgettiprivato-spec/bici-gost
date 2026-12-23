@@ -189,6 +189,28 @@
     .bike-label { font-size: 13px; font-weight: 800; }
     .bike-hint { font-size: 10.5px; color: var(--muted); }
 
+    /* Selettore livello assistenza E-bike */
+    #assistBox { display: none; flex-direction: column; gap: 6px; margin-top: 2px; }
+    #assistBox.visible { display: flex; }
+    .assist-label { font-size: 12px; font-weight: 700; color: #cbd5e1; }
+    .assist-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .assist-btn {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 8px; padding: 8px 4px; text-align: center;
+      color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .assist-btn.selected {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fef08a;
+    }
+    .assist-name { font-size: 12px; font-weight: 800; }
+    .assist-pct { font-size: 10px; color: var(--muted); font-weight: 600; }
+    .assist-btn.selected .assist-pct { color: #fde68a; }
+    .info-pill.ebike-only { display: none; }
+    .info-pill.ebike-only.visible { display: block; }
+
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .form-field { display: flex; flex-direction: column; gap: 4px; }
     .form-field.full { grid-column: 1 / -1; }
@@ -430,18 +452,41 @@
   <section id="screenProfile" class="screen screen-scroll">
     <div class="panel-box">
       <h2 class="panel-title">Tipo di bicicletta</h2>
-      <p class="panel-sub">Scegli la bici usata: la resistenza di rotolamento e l'aerodinamica cambiano il calcolo delle calorie.</p>
+      <p class="panel-sub">Scegli tra bici normale ed e-bike: peso, attriti e quota di assistenza del motore modificano il calcolo delle calorie.</p>
       <div class="bike-grid">
         <button id="bikeNormalBtn" class="bike-card selected" type="button">
           <span class="bike-icon">🚲</span>
           <span class="bike-label">Bici normale</span>
-          <span class="bike-hint">Strada / città (Crr 0.005)</span>
+          <span class="bike-hint">Muscolare (Crr 0.005)</span>
         </button>
-        <button id="bikeMtbBtn" class="bike-card" type="button">
-          <span class="bike-icon">🚵</span>
-          <span class="bike-label">Mountain bike</span>
-          <span class="bike-hint">MTB / sterrato (Crr 0.011)</span>
+        <button id="bikeEbikeBtn" class="bike-card" type="button">
+          <span class="bike-icon">⚡</span>
+          <span class="bike-label">E-bike</span>
+          <span class="bike-hint">Assistita fino a 25 km/h</span>
         </button>
+      </div>
+
+      <div id="assistBox">
+        <div class="assist-label">Livello assistenza motore (stima quota ciclista)</div>
+        <div class="assist-grid">
+          <button class="assist-btn" data-assist="off" type="button">
+            <span class="assist-name">Off</span>
+            <span class="assist-pct">0%</span>
+          </button>
+          <button class="assist-btn" data-assist="eco" type="button">
+            <span class="assist-name">Eco</span>
+            <span class="assist-pct">+60%</span>
+          </button>
+          <button class="assist-btn selected" data-assist="tour" type="button">
+            <span class="assist-name">Tour</span>
+            <span class="assist-pct">+120%</span>
+          </button>
+          <button class="assist-btn" data-assist="turbo" type="button">
+            <span class="assist-name">Turbo</span>
+            <span class="assist-pct">+250%</span>
+          </button>
+        </div>
+        <span class="field-note">Sotto i 25 km/h il motore riduce la potenza richiesta alle gambe (picco stimato max 500 W); oltre i 25 km/h l'assistenza si stacca.</span>
       </div>
     </div>
 
@@ -458,8 +503,8 @@
         </div>
         <div class="form-field full">
           <label for="inpBikeWeight">Peso bicicletta (kg)</label>
-          <input id="inpBikeWeight" type="number" min="4" max="35" step="0.5" value="12">
-          <span id="bikeWeightHint" class="field-note">Riferimento tipico: bici normale 8–13 kg · mountain bike 12–16 kg</span>
+          <input id="inpBikeWeight" type="number" min="4" max="40" step="0.5" value="12">
+          <span id="bikeWeightHint" class="field-note">Riferimento tipico: bici normale 8–13 kg · e-bike 20–26 kg</span>
         </div>
       </div>
 
@@ -486,8 +531,16 @@
           <div class="lbl">Aerodinamica (CdA)</div>
           <div class="val" id="profCda">0.36 m²</div>
         </div>
+        <div class="info-pill ebike-only" id="pillRiderShare">
+          <div class="lbl">Quota ciclista</div>
+          <div class="val" id="profRiderShare">45%</div>
+        </div>
+        <div class="info-pill ebike-only" id="pillMotorCut">
+          <div class="lbl">Stacco motore</div>
+          <div class="val">25 km/h</div>
+        </div>
       </div>
-      <p class="panel-sub">Le calorie combinano potenza meccanica stimata (peso totale, pendenza, tipo bici, velocità con rendimento muscolare ~22%) e metabolismo basale legato a peso ed età.</p>
+      <p class="panel-sub" id="profFormulaNote">Le calorie combinano potenza meccanica stimata alle gambe (peso totale, pendenza, attriti e velocità con rendimento muscolare ~22%) e metabolismo basale legato a peso ed età.</p>
     </div>
   </section>
 
@@ -660,18 +713,44 @@
     const STORAGE_INDEX_KEY = 'bici_ghost_index_v1';
     const PROFILE_KEY = 'bici_ghost_profile_v1';
 
+    const ASSIST_LEVELS = {
+      off:   { label: 'Off',   pct: '0%',    factor: 0.0 },
+      eco:   { label: 'Eco',   pct: '+60%',  factor: 0.6 },
+      tour:  { label: 'Tour',  pct: '+120%', factor: 1.2 },
+      turbo: { label: 'Turbo', pct: '+250%', factor: 2.5 }
+    };
+
     const DEFAULT_PROFILE = {
-      bikeType: 'normal', // 'normal' | 'mtb'
+      bikeType: 'normal', // 'normal' | 'ebike'
+      assistLevel: 'tour', // 'off' | 'eco' | 'tour' | 'turbo' (usato se ebike)
       personWeightKg: 75,
       age: 45,
       bikeWeightKg: 12
     };
 
+    function normalizeBikeType(val) {
+      if (val === 'ebike' || val === 'mtb') return 'ebike';
+      return 'normal';
+    }
+
+    function normalizeAssistLevel(val) {
+      return Object.prototype.hasOwnProperty.call(ASSIST_LEVELS, val) ? val : 'tour';
+    }
+
     function bikeParams(bikeType) {
-      if (bikeType === 'mtb') {
-        return { label: 'Mountain bike', crr: 0.011, cda: 0.50 };
+      if (normalizeBikeType(bikeType) === 'ebike') {
+        return { label: 'E-bike', crr: 0.008, cda: 0.44 };
       }
       return { label: 'Bici normale', crr: 0.005, cda: 0.36 };
+    }
+
+    function formatBikeLabel(p) {
+      const bt = normalizeBikeType(p && p.bikeType);
+      if (bt === 'ebike') {
+        const al = ASSIST_LEVELS[normalizeAssistLevel(p && p.assistLevel)];
+        return `E-bike (${al.label} ${al.pct})`;
+      }
+      return 'Bici normale';
     }
 
     function loadProfile() {
@@ -680,10 +759,11 @@
         if (!raw) return { ...DEFAULT_PROFILE };
         const p = JSON.parse(raw);
         return {
-          bikeType: p.bikeType === 'mtb' ? 'mtb' : 'normal',
+          bikeType: normalizeBikeType(p.bikeType),
+          assistLevel: normalizeAssistLevel(p.assistLevel),
           personWeightKg: Math.max(30, Math.min(200, Number(p.personWeightKg) || 75)),
           age: Math.max(10, Math.min(105, Math.round(Number(p.age) || 45))),
-          bikeWeightKg: Math.max(4, Math.min(35, Number(p.bikeWeightKg) || 12))
+          bikeWeightKg: Math.max(4, Math.min(40, Number(p.bikeWeightKg) || 12))
         };
       } catch (_) {
         return { ...DEFAULT_PROFILE };
@@ -703,22 +783,37 @@
     function calcKcalDelta(dtSec, speedKmh, slopePct, p) {
       if (!isFinite(dtSec) || dtSec <= 0) return 0;
       const prof = p || profile;
-      const bp = bikeParams(prof.bikeType);
+      const bt = normalizeBikeType(prof.bikeType);
+      const bp = bikeParams(bt);
       const m = prof.personWeightKg + prof.bikeWeightKg;
-      const v = Math.max(0, Number(speedKmh) || 0) / 3.6;
+      const spd = Math.max(0, Number(speedKmh) || 0);
+      const v = spd / 3.6;
       const slp = isFinite(Number(slopePct)) ? Number(slopePct) : 0;
       const theta = Math.atan(slp / 100);
       const g = 9.81;
       const rho = 1.225;
 
-      let pMech = 0;
+      let pRider = 0;
       if (v > 0.3) {
         const pRoll = bp.crr * m * g * v * Math.cos(theta);
         const pGrav = m * g * v * Math.sin(theta);
         const pAero = 0.5 * rho * bp.cda * v * v * v;
-        pMech = Math.max(0, Math.min(900, (pRoll + pGrav + pAero) / 0.96));
+        const pMech = Math.max(0, Math.min(1100, (pRoll + pGrav + pAero) / 0.96));
+
+        if (bt === 'ebike') {
+          const al = ASSIST_LEVELS[normalizeAssistLevel(prof.assistLevel)];
+          let taper = 1.0;
+          if (spd >= 26) taper = 0.0;
+          else if (spd > 24) taper = (26 - spd) / 2.0;
+          const kEff = al.factor * taper;
+          const pMotorRaw = kEff > 0 ? pMech * (kEff / (1 + kEff)) : 0;
+          const pMotor = Math.min(500, pMotorRaw);
+          pRider = Math.max(0, pMech - pMotor);
+        } else {
+          pRider = pMech;
+        }
       }
-      const activeKcal = (pMech * dtSec) / (0.22 * 4184);
+      const activeKcal = (pRider * dtSec) / (0.22 * 4184);
       const restKcal = (estimateBmrDay(prof) / 86400) * dtSec;
       return activeKcal + restKcal;
     }
@@ -898,7 +993,9 @@
 
     // Profilo DOM
     const bikeNormalBtn = document.getElementById('bikeNormalBtn');
-    const bikeMtbBtn = document.getElementById('bikeMtbBtn');
+    const bikeEbikeBtn = document.getElementById('bikeEbikeBtn');
+    const assistBox = document.getElementById('assistBox');
+    const assistBtns = Array.from(document.querySelectorAll('.assist-btn'));
     const inpPersonWeight = document.getElementById('inpPersonWeight');
     const inpAge = document.getElementById('inpAge');
     const inpBikeWeight = document.getElementById('inpBikeWeight');
@@ -909,6 +1006,10 @@
     const profBmr = document.getElementById('profBmr');
     const profCrr = document.getElementById('profCrr');
     const profCda = document.getElementById('profCda');
+    const pillRiderShare = document.getElementById('pillRiderShare');
+    const pillMotorCut = document.getElementById('pillMotorCut');
+    const profRiderShare = document.getElementById('profRiderShare');
+    const profFormulaNote = document.getElementById('profFormulaNote');
 
     // Riepilogo DOM
     const rideSelector = document.getElementById('rideSelector');
@@ -970,29 +1071,59 @@
 
     // --- Profilo UI ---
     let draftBikeType = profile.bikeType;
+    let draftAssistLevel = profile.assistLevel;
 
     function updateProfilePreview(p) {
-      const bp = bikeParams(p.bikeType);
+      const bt = normalizeBikeType(p.bikeType);
+      const bp = bikeParams(bt);
+      const isEbike = bt === 'ebike';
+      const al = ASSIST_LEVELS[normalizeAssistLevel(p.assistLevel)];
+      const riderSharePct = Math.round((1 / (1 + al.factor)) * 100);
+
+      assistBox.classList.toggle('visible', isEbike);
+      pillRiderShare.classList.toggle('visible', isEbike);
+      pillMotorCut.classList.toggle('visible', isEbike);
+
       profTotalMass.textContent = `${(p.personWeightKg + p.bikeWeightKg).toFixed(1)} kg`;
       profBmr.textContent = `${Math.round(estimateBmrDay(p))} kcal/g`;
       profCrr.textContent = bp.crr.toFixed(3);
       profCda.textContent = `${bp.cda.toFixed(2)} m²`;
-      bikeWeightHint.textContent = p.bikeType === 'mtb'
-        ? 'Mountain bike selezionata — peso tipico 12–16 kg'
+      profRiderShare.textContent = `${riderSharePct}%`;
+
+      bikeWeightHint.textContent = isEbike
+        ? 'E-bike selezionata — peso tipico 20–26 kg'
         : 'Bici normale selezionata — peso tipico 8–13 kg';
+
+      profFormulaNote.textContent = isEbike
+        ? 'Calcolo E-bike: dalla potenza totale (peso persona + e-bike, pendenza, attriti e velocità) viene sottratta la quota del motore in base al livello scelto (picco max 500 W, stacco progressivo a 25 km/h). Rendimento muscolare ~22% + metabolismo basale.'
+        : 'Le calorie combinano potenza meccanica stimata alle gambe (peso totale, pendenza, attriti e velocità con rendimento muscolare ~22%) e metabolismo basale legato a peso ed età.';
     }
 
     function readDraftProfile() {
       const pw = Math.max(30, Math.min(200, Number(inpPersonWeight.value) || 75));
       const ag = Math.max(10, Math.min(105, Math.round(Number(inpAge.value) || 45)));
-      const bw = Math.max(4, Math.min(35, Number(inpBikeWeight.value) || 12));
-      return { bikeType: draftBikeType, personWeightKg: pw, age: ag, bikeWeightKg: bw };
+      const bw = Math.max(4, Math.min(40, Number(inpBikeWeight.value) || 12));
+      return {
+        bikeType: draftBikeType,
+        assistLevel: draftAssistLevel,
+        personWeightKg: pw,
+        age: ag,
+        bikeWeightKg: bw
+      };
+    }
+
+    function renderAssistButtons(level) {
+      assistBtns.forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.assist === level);
+      });
     }
 
     function renderProfileForm() {
-      draftBikeType = profile.bikeType;
+      draftBikeType = normalizeBikeType(profile.bikeType);
+      draftAssistLevel = normalizeAssistLevel(profile.assistLevel);
       bikeNormalBtn.classList.toggle('selected', draftBikeType === 'normal');
-      bikeMtbBtn.classList.toggle('selected', draftBikeType === 'mtb');
+      bikeEbikeBtn.classList.toggle('selected', draftBikeType === 'ebike');
+      renderAssistButtons(draftAssistLevel);
       inpPersonWeight.value = profile.personWeightKg;
       inpAge.value = profile.age;
       inpBikeWeight.value = profile.bikeWeightKg;
@@ -1002,17 +1133,26 @@
     bikeNormalBtn.addEventListener('click', () => {
       draftBikeType = 'normal';
       bikeNormalBtn.classList.add('selected');
-      bikeMtbBtn.classList.remove('selected');
+      bikeEbikeBtn.classList.remove('selected');
       profileSavedMsg.textContent = '';
       updateProfilePreview(readDraftProfile());
     });
 
-    bikeMtbBtn.addEventListener('click', () => {
-      draftBikeType = 'mtb';
-      bikeMtbBtn.classList.add('selected');
+    bikeEbikeBtn.addEventListener('click', () => {
+      draftBikeType = 'ebike';
+      bikeEbikeBtn.classList.add('selected');
       bikeNormalBtn.classList.remove('selected');
       profileSavedMsg.textContent = '';
       updateProfilePreview(readDraftProfile());
+    });
+
+    assistBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        draftAssistLevel = normalizeAssistLevel(btn.dataset.assist);
+        renderAssistButtons(draftAssistLevel);
+        profileSavedMsg.textContent = '';
+        updateProfilePreview(readDraftProfile());
+      });
     });
 
     [inpPersonWeight, inpAge, inpBikeWeight].forEach(el => {
@@ -1027,7 +1167,7 @@
       saveProfile(profile);
       renderProfileForm();
       profileSavedMsg.textContent = 'Profilo salvato!';
-      setStatus(`Profilo aggiornato: ${bikeParams(profile.bikeType).label}, ${profile.personWeightKg} kg`);
+      setStatus(`Profilo: ${formatBikeLabel(profile)}, ${profile.personWeightKg} kg`);
       setTimeout(() => { if (profileSavedMsg.textContent === 'Profilo salvato!') profileSavedMsg.textContent = ''; }, 2500);
     });
 
@@ -1357,10 +1497,13 @@
       const s = summaryOverride || currentSummaryObj();
       const recs = recsOverride || records;
       const p = s.profile || profile;
+      const bt = normalizeBikeType(p.bikeType);
+      const assistStr = bt === 'ebike' ? normalizeAssistLevel(p.assistLevel) : 'none';
       const lines = [
-        '# BICI_GHOST_CSV v2',
+        '# BICI_GHOST_CSV v3',
         `# Data: ${s.date || defaultRideName().replace(/^giro_/, '')}`,
-        `# Tipo_Bici: ${p.bikeType || 'normal'}`,
+        `# Tipo_Bici: ${bt}`,
+        `# Assistenza_Ebike: ${assistStr}`,
         `# Peso_Persona_kg: ${p.personWeightKg}`,
         `# Eta_Persona: ${p.age}`,
         `# Peso_Bici_kg: ${p.bikeWeightKg}`,
@@ -1445,8 +1588,12 @@
       if (parsed.length < 2) return null;
 
       // Ricostruisci eventuali metadati mancanti (per CSV v1 o esterni)
+      const rawBikeMeta = meta['Tipo_Bici'];
       const rideProf = {
-        bikeType: meta['Tipo_Bici'] === 'mtb' ? 'mtb' : (meta['Tipo_Bici'] === 'normal' ? 'normal' : profile.bikeType),
+        bikeType: rawBikeMeta ? normalizeBikeType(rawBikeMeta) : profile.bikeType,
+        assistLevel: meta['Assistenza_Ebike'] && meta['Assistenza_Ebike'] !== 'none'
+          ? normalizeAssistLevel(meta['Assistenza_Ebike'])
+          : profile.assistLevel,
         personWeightKg: Number(meta['Peso_Persona_kg']) || profile.personWeightKg,
         age: Number(meta['Eta_Persona']) || profile.age,
         bikeWeightKg: Number(meta['Peso_Bici_kg']) || profile.bikeWeightKg
@@ -1643,7 +1790,7 @@
       sumElevLoss.innerHTML = `${Math.round(s.elevLossM || 0)} <span class="unit">m</span>`;
 
       const dateTxt = s.date ? `${s.date.replace('_', ' ')} · ` : '';
-      sumMeta.textContent = `${dateTxt}${bikeParams(p.bikeType).label} · ${p.personWeightKg} kg · ${p.age} anni · bici ${p.bikeWeightKg} kg`;
+      sumMeta.textContent = `${dateTxt}${formatBikeLabel(p)} · ${p.personWeightKg} kg · ${p.age} anni · bici ${p.bikeWeightKg} kg`;
 
       if (data.kind === 'current') {
         sumBtnSave.disabled = records.length === 0;
@@ -2183,6 +2330,9 @@
 
     // Inizializza stato profilo
     renderProfileForm();
+    if (profile.bikeType === 'ebike') {
+      setStatus(`Pronto (${formatBikeLabel(profile)}). Premi START o Demo.`);
+    }
   </script>
 </body>
 </html>
