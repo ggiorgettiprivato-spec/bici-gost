@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bici Ghost">
+  <title>Bici Ghost</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --card: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --ghost: #a855f7;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      height: 100vh; height: 100dvh;
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; background: var(--panel);
+      border-bottom: 1px solid var(--border); font-size: 14px;
+      flex-shrink: 0;
+      gap: 6px;
+    }
+    .brand { font-weight: 800; display: flex; align-items: center; gap: 6px; letter-spacing: .2px; }
+    .hdr-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      background: #334155; color: var(--text); font-weight: 600;
+      border: none; cursor: pointer;
+    }
+    .badge.ok { background: #14532d; color: #86efac; }
+    .badge.warn { background: #78350f; color: #fde68a; }
+    .badge.err { background: #7f1d1d; color: #fecaca; }
+    .btn-mini {
+      border: 1px solid #475569; background: #0f172a; color: var(--text);
+      padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-mini.active { background: var(--amber); color: #111; border-color: var(--amber); }
+    #installBtn {
+      display: none;
+      background: #0284c7; border-color: #0284c7; color: #fff;
+    }
+
+    #mapWrap { position: relative; flex: 1; min-height: 200px; }
+    #map { height: 100%; width: 100%; background: #cbd5e1; }
+    .map-btn {
+      position: absolute; right: 10px; bottom: 14px; z-index: 500;
+      border: none; border-radius: 10px; padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.92); color: var(--text);
+      font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.45);
+      cursor: pointer;
+    }
+    .map-btn.active { background: var(--accent); color: #0b1220; }
+    #ghostOverlay {
+      position: absolute; left: 10px; top: 10px; z-index: 500;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid var(--ghost);
+      border-radius: 10px; padding: 6px 10px; font-size: 12px; display: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,.4);
+    }
+    #ghostOverlay b { font-size: 14px; }
+    .ahead { color: #4ade80; }
+    .behind { color: #f87171; }
+    .btn-clear-ghost {
+      margin-top: 4px; border: 1px solid #64748b; background: transparent;
+      color: #cbd5e1; font-size: 10px; border-radius: 5px; padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .marker-user {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #0ea5e9; border: 3px solid #fff;
+      box-shadow: 0 0 0 5px rgba(14,165,233,0.35);
+    }
+    .marker-ghost {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(168, 85, 247, 0.95); border: 2px solid #fff;
+      color: #fff; font-weight: 800; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+    }
+
+    #dash {
+      background: var(--panel); padding: 8px;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px;
+      flex-shrink: 0;
+    }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .card {
+      background: var(--card); border-radius: 8px;
+      padding: 6px 4px; text-align: center; border: 1px solid #1e293b;
+    }
+    .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+    .val { font-size: 21px; font-weight: 800; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .val.sm { font-size: 15px; }
+    .unit { font-size: 10px; color: var(--muted); font-weight: 600; }
+    .slp-down { color: #38bdf8; }
+    .slp-flat { color: #f8fafc; }
+    .slp-mod { color: #fbbf24; }
+    .slp-steep { color: #f87171; }
+
+    .controls { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; }
+    .controls2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    button.ctrl {
+      border: none; border-radius: 8px; padding: 11px 6px;
+      font-size: 13px; font-weight: 800; text-align: center;
+      color: #fff; cursor: pointer; display: block; width: 100%;
+    }
+    button:disabled { opacity: 0.38; cursor: default; }
+    .btn-start { background: var(--green); color: #052e16; }
+    .btn-pause { background: var(--amber); color: #111; }
+    .btn-stop { background: var(--red); }
+    .btn-save { background: #0284c7; }
+    .btn-ghost { background: var(--ghost); }
+    #fileInput { display: none; }
+    #statusBar {
+      font-size: 11px; color: var(--muted); text-align: center;
+      min-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(2, 6, 23, 0.78);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 390px; max-height: 82vh;
+      background: var(--panel); border: 1px solid #475569;
+      border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.6);
+    }
+    .modal h3 { margin: 0; font-size: 16px; }
+    .modal p { margin: 0; font-size: 12px; color: var(--muted); }
+    .modal input[type="text"] {
+      width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px solid #475569; background: var(--card); color: var(--text);
+      font-size: 14px;
+    }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-sec {
+      border: 1px solid #475569; background: #0f172a; color: var(--text);
+      border-radius: 8px; padding: 10px; font-weight: 700; font-size: 13px;
+      cursor: pointer; width: 100%;
+    }
+    .ride-list {
+      display: flex; flex-direction: column; gap: 6px;
+      overflow-y: auto; max-height: 46vh; padding-right: 2px;
+    }
+    .ride-item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .ride-name { font-size: 13px; font-weight: 700; word-break: break-all; }
+    .ride-meta { font-size: 11px; color: var(--muted); }
+    .ride-btns { display: flex; gap: 6px; }
+    .ride-btns button {
+      flex: 1; border: none; border-radius: 6px; padding: 7px 6px;
+      font-size: 12px; font-weight: 700; color: #fff; cursor: pointer;
+    }
+    .rb-load { background: var(--ghost); }
+    .rb-exp { background: #0284c7; }
+    .rb-del { background: #475569; }
+    .rb-del.confirm { background: var(--red); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Bici Ghost</span>
+    </div>
+    <div class="hdr-right">
+      <button id="installBtn" class="btn-mini" type="button">Installa</button>
+      <button id="demoBtn" class="btn-mini" type="button">Demo</button>
+      <button id="gpsBadge" class="badge" type="button" title="Tocca per attivare il GPS">GPS off</button>
+    </div>
+  </header>
+
+  <div id="mapWrap">
+    <div id="map"></div>
+    <div id="ghostOverlay">
+      <div>Ghost <b id="ghostGap">0 m</b></div>
+      <div id="ghostInfo" style="color:#cbd5e1">0 km/h · 0.0%</div>
+      <button id="clearGhostBtn" class="btn-clear-ghost" type="button">Rimuovi Ghost</button>
+    </div>
+    <button id="followBtn" class="map-btn active" type="button">Segui</button>
+  </div>
+
+  <div id="dash">
+    <div class="grid3">
+      <div class="card">
+        <div class="lbl">Velocità</div>
+        <div class="val" id="vSpeed">0.0 <span class="unit">km/h</span></div>
+      </div>
+      <div class="card">
+        <div class="lbl">Pendenza</div>
+        <div class="val slp-flat" id="vSlope">0.0 <span class="unit">%</span></div>
+      </div>
+      <div class="card">
+        <div class="lbl">Distanza</div>
+        <div class="val" id="vDist">0.00 <span class="unit">km</span></div>
+      </div>
+    </div>
+
+    <div class="grid4">
+      <div class="card">
+        <div class="lbl">Tempo</div>
+        <div class="val sm" id="vTime">00:00</div>
+      </div>
+      <div class="card">
+        <div class="lbl">Media Sal.</div>
+        <div class="val sm" id="vAvgSlope">0.0%</div>
+      </div>
+      <div class="card">
+        <div class="lbl">Pend. Max</div>
+        <div class="val sm" id="vMaxSlope">0.0%</div>
+      </div>
+      <div class="card">
+        <div class="lbl">Disl. +</div>
+        <div class="val sm" id="vElev">0 m</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btnStart" class="ctrl btn-start" type="button">START</button>
+      <button id="btnPause" class="ctrl btn-pause" type="button" disabled>PAUSA</button>
+      <button id="btnStop" class="ctrl btn-stop" type="button" disabled>STOP</button>
+    </div>
+
+    <div class="controls2">
+      <button id="btnSave" class="ctrl btn-save" type="button" disabled>Salva Giro</button>
+      <button id="btnGhost" class="ctrl btn-ghost" type="button">Giri / Ghost</button>
+      <input id="fileInput" type="file" accept=".csv,text/csv">
+    </div>
+
+    <div id="statusBar">Premi START per registrare o Demo per provare subito</div>
+  </div>
+
+  <!-- Modale Salvataggio -->
+  <div id="saveModal" class="modal-bg">
+    <div class="modal">
+      <h3>Salva giro</h3>
+      <p>Nome del giro (salvato nell'app; puoi anche scaricarlo in CSV):</p>
+      <input id="saveNameInput" type="text" maxlength="40" placeholder="giro_2026-12-23_16-20">
+      <div class="modal-actions">
+        <button id="saveDownloadBtn" class="btn-sec" type="button">Solo CSV</button>
+        <button id="saveConfirmBtn" class="ctrl btn-save" type="button">Salva in App</button>
+      </div>
+      <button id="saveCancelBtn" class="btn-sec" type="button">Annulla</button>
+    </div>
+  </div>
+
+  <!-- Modale Giri Salvati / Importazione Ghost -->
+  <div id="ghostModal" class="modal-bg">
+    <div class="modal">
+      <h3>Giri salvati e Ghost</h3>
+      <div id="rideList" class="ride-list"></div>
+      <div class="modal-actions">
+        <button id="importCsvBtn" class="ctrl btn-save" type="button">Importa CSV</button>
+        <button id="ghostCloseBtn" class="btn-sec" type="button">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Registrazione Service Worker (PWA) ---
+    if ('serviceWorker' in navigator &&
+        (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      });
+    }
+
+    // --- Bottone Installazione PWA (Android Chrome) ---
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (_) {}
+      deferredInstallPrompt = null;
+      installBtn.style.display = 'none';
+    });
+    window.addEventListener('appinstalled', () => {
+      installBtn.style.display = 'none';
+      setStatus('App installata nella schermata Home!');
+    });
+
+    // --- Archiviazione locale (localStorage) ---
+    const STORAGE_PREFIX = 'bici_ghost_ride_v1_';
+    const STORAGE_INDEX_KEY = 'bici_ghost_index_v1';
+
+    function loadRideIndex() {
+      try {
+        const raw = localStorage.getItem(STORAGE_INDEX_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveRideIndex(indexArr) {
+      localStorage.setItem(STORAGE_INDEX_KEY, JSON.stringify(indexArr));
+    }
+
+    function saveRideToStorage(fileName, csvText, summary) {
+      try {
+        localStorage.setItem(STORAGE_PREFIX + fileName, csvText);
+        const idx = loadRideIndex().filter(item => item.name !== fileName);
+        idx.unshift({
+          name: fileName,
+          date: summary.date,
+          durSec: summary.durSec,
+          distM: summary.distM,
+          elevM: summary.elevM,
+          avgSlope: summary.avgSlope,
+          maxSlope: summary.maxSlope,
+          points: summary.points
+        });
+        saveRideIndex(idx);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : 'Spazio esaurito' };
+      }
+    }
+
+    function getRideCsvFromStorage(fileName) {
+      try { return localStorage.getItem(STORAGE_PREFIX + fileName) || ''; }
+      catch (_) { return ''; }
+    }
+
+    function deleteRideFromStorage(fileName) {
+      try {
+        localStorage.removeItem(STORAGE_PREFIX + fileName);
+        const idx = loadRideIndex().filter(item => item.name !== fileName);
+        saveRideIndex(idx);
+      } catch (_) {}
+    }
+
+    // --- Mappa Leaflet ---
+    const DEFAULT_COORDS = [43.511, 13.345];
+    const map = L.map('map', { zoomControl: true }).setView(DEFAULT_COORDS, 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const userIcon = L.divIcon({
+      className: '',
+      html: '<div class="marker-user"></div>',
+      iconSize: [18, 18],
+      iconAnchor: [9, 9]
+    });
+    const ghostIcon = L.divIcon({
+      className: '',
+      html: '<div class="marker-ghost">G</div>',
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+
+    const userMarker = L.marker(DEFAULT_COORDS, { icon: userIcon, zIndexOffset: 200 }).addTo(map);
+    const userLine = L.polyline([], { color: '#0284c7', weight: 5 }).addTo(map);
+
+    let ghostMarker = null;
+    let ghostLine = null;
+    let followMe = true;
+    let hasCenteredOnce = false;
+
+    map.on('dragstart', () => {
+      followMe = false;
+      btnFollow.classList.remove('active');
+    });
+
+    // --- Stato app ---
+    let state = 'idle'; // 'idle' | 'recording' | 'paused'
+    let demoMode = false;
+    let watchId = null;
+    let timerId = null;
+    let wakeLock = null;
+
+    let currentFix = null;      // { lat, lon, alt, speedKmh, accuracy }
+    let smoothAlt = null;
+    let lastTrackPt = null;
+    let lastSlopeRef = null;
+    let lastFixForSpeed = null;
+
+    let elapsedSec = 0;
+    let totalDist = 0;
+    let currentSlope = 0;
+    let maxSlope = 0;
+    let elevGain = 0;
+    let elevGainUphill = 0;
+    let distUphill = 0;
+
+    let userPath = [];
+    let records = [];           // { s, lat, lon, alt, spd, slp, dist }
+    let ghostData = [];
+    let ghostIdx = 0;
+    let pendingDeleteTag = null;
+    let pendingDeleteTimer = null;
+
+    // Demo
+    let demoSec = 0;
+    let demoPrevPt = null;
+    let demoBase = DEFAULT_COORDS.slice();
+
+    // --- Elementi DOM ---
+    const elSpeed = document.getElementById('vSpeed');
+    const elSlope = document.getElementById('vSlope');
+    const elDist = document.getElementById('vDist');
+    const elTime = document.getElementById('vTime');
+    const elAvgSlope = document.getElementById('vAvgSlope');
+    const elMaxSlope = document.getElementById('vMaxSlope');
+    const elElev = document.getElementById('vElev');
+    const elBadge = document.getElementById('gpsBadge');
+    const elStatus = document.getElementById('statusBar');
+    const elGhostOverlay = document.getElementById('ghostOverlay');
+    const elGhostGap = document.getElementById('ghostGap');
+    const elGhostInfo = document.getElementById('ghostInfo');
+    const btnStart = document.getElementById('btnStart');
+    const btnPause = document.getElementById('btnPause');
+    const btnStop = document.getElementById('btnStop');
+    const btnSave = document.getElementById('btnSave');
+    const btnGhost = document.getElementById('btnGhost');
+    const btnDemo = document.getElementById('demoBtn');
+    const btnFollow = document.getElementById('followBtn');
+    const clearGhostBtn = document.getElementById('clearGhostBtn');
+    const fileInput = document.getElementById('fileInput');
+
+    const saveModal = document.getElementById('saveModal');
+    const saveNameInput = document.getElementById('saveNameInput');
+    const saveCancelBtn = document.getElementById('saveCancelBtn');
+    const saveDownloadBtn = document.getElementById('saveDownloadBtn');
+    const saveConfirmBtn = document.getElementById('saveConfirmBtn');
+
+    const ghostModal = document.getElementById('ghostModal');
+    const rideListEl = document.getElementById('rideList');
+    const importCsvBtn = document.getElementById('importCsvBtn');
+    const ghostCloseBtn = document.getElementById('ghostCloseBtn');
+
+    // --- Utilità ---
+    function distMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const rad = d => d * Math.PI / 180;
+      const dLat = rad(lat2 - lat1);
+      const dLon = rad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function fmtTime(sec) {
+      const sTot = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(sTot / 3600);
+      const m = Math.floor((sTot % 3600) / 60);
+      const s = sTot % 60;
+      const mm = String(m).padStart(2, '0');
+      const ss = String(s).padStart(2, '0');
+      return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
+    function defaultRideName() {
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      return `giro_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`;
+    }
+
+    function sanitizeName(raw) {
+      let s = (raw || '').trim().replace(/\.csv$/i, '');
+      s = s.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+      if (!s) s = defaultRideName();
+      return s + '.csv';
+    }
+
+    function setBadge(text, cls) {
+      elBadge.textContent = text;
+      elBadge.className = 'badge' + (cls ? ' ' + cls : '');
+    }
+
+    function setStatus(msg) {
+      elStatus.textContent = msg;
+    }
+
+    function getAvgUphillSlope() {
+      return distUphill > 0 ? (elevGainUphill / distUphill) * 100 : 0;
+    }
+
+    function slopeClass(val) {
+      if (val >= 8) return 'slp-steep';
+      if (val >= 2) return 'slp-mod';
+      if (val <= -1.5) return 'slp-down';
+      return 'slp-flat';
+    }
+
+    function updateUI() {
+      const spd = currentFix ? currentFix.speedKmh : 0;
+      elSpeed.innerHTML = `${spd.toFixed(1)} <span class="unit">km/h</span>`;
+      elSlope.innerHTML = `${currentSlope.toFixed(1)} <span class="unit">%</span>`;
+      elSlope.className = 'val ' + slopeClass(currentSlope);
+      elDist.innerHTML = `${(totalDist / 1000).toFixed(2)} <span class="unit">km</span>`;
+      elTime.textContent = fmtTime(elapsedSec);
+      elAvgSlope.textContent = `${getAvgUphillSlope().toFixed(1)}%`;
+      elMaxSlope.textContent = `${maxSlope.toFixed(1)}%`;
+      elElev.textContent = `${Math.round(elevGain)} m`;
+      btnSave.disabled = records.length === 0;
+    }
+
+    // --- Wake Lock (schermo sempre acceso durante la registrazione) ---
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+
+    async function releaseWakeLock() {
+      try {
+        if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+      } catch (_) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state === 'recording') {
+        requestWakeLock();
+      }
+    });
+
+    // --- Elaborazione fix GPS / Demo ---
+    function processFix(lat, lon, rawAlt, rawSpeedMs, accuracy) {
+      lat = Number(lat);
+      lon = Number(lon);
+      if (!isFinite(lat) || !isFinite(lon) || (lat === 0 && lon === 0)) return;
+
+      const altVal = (rawAlt === null || rawAlt === undefined || rawAlt === '' || !isFinite(Number(rawAlt)))
+        ? null : Number(rawAlt);
+      const spdVal = (rawSpeedMs === null || rawSpeedMs === undefined || rawSpeedMs === '' || !isFinite(Number(rawSpeedMs)))
+        ? null : Number(rawSpeedMs);
+      const accVal = (accuracy === null || accuracy === undefined || accuracy === '' || !isFinite(Number(accuracy)))
+        ? null : Number(accuracy);
+
+      const now = Date.now();
+      let speedKmh = 0;
+
+      if (spdVal !== null && spdVal >= 0) {
+        speedKmh = spdVal * 3.6;
+      } else if (lastFixForSpeed) {
+        const dt = (now - lastFixForSpeed.ts) / 1000;
+        const d = distMeters(lastFixForSpeed.lat, lastFixForSpeed.lon, lat, lon);
+        if (dt > 0.4 && d < 120) speedKmh = (d / dt) * 3.6;
+      }
+      if (speedKmh < 0.8) speedKmh = 0;
+      lastFixForSpeed = { lat, lon, ts: now };
+
+      if (altVal !== null) {
+        smoothAlt = smoothAlt === null ? altVal : (smoothAlt * 0.7 + altVal * 0.3);
+      }
+
+      currentFix = { lat, lon, alt: smoothAlt, speedKmh, accuracy: accVal };
+
+      if (!demoMode) demoBase = [lat, lon];
+
+      userMarker.setLatLng([lat, lon]);
+      if (!hasCenteredOnce) {
+        hasCenteredOnce = true;
+        map.setView([lat, lon], 16);
+      } else if (followMe) {
+        map.panTo([lat, lon], { animate: true, duration: 0.35 });
+      }
+
+      if (state !== 'recording') {
+        updateUI();
+        return;
+      }
+
+      // Ignora fix GPS imprecisi per distanza e pendenza
+      if (!demoMode && accVal !== null && accVal > 40) return;
+
+      if (lastTrackPt === null) {
+        lastTrackPt = { lat, lon };
+        userPath.push([lat, lon]);
+        userLine.setLatLngs(userPath);
+      } else {
+        const dStep = distMeters(lastTrackPt.lat, lastTrackPt.lon, lat, lon);
+        if (dStep >= 1.5 && dStep < 150) {
+          totalDist += dStep;
+          lastTrackPt = { lat, lon };
+          userPath.push([lat, lon]);
+          userLine.setLatLngs(userPath);
+        }
+      }
+
+      // Pendenza su tratte >= 10 m per filtrare gli sbalzi altimetrici GPS
+      if (smoothAlt !== null) {
+        if (lastSlopeRef === null) {
+          lastSlopeRef = { lat, lon, alt: smoothAlt };
+        } else {
+          const dSlope = distMeters(lastSlopeRef.lat, lastSlopeRef.lon, lat, lon);
+          if (dSlope >= 10) {
+            const dAlt = smoothAlt - lastSlopeRef.alt;
+            const rawGrade = (dAlt / dSlope) * 100;
+            if (isFinite(rawGrade) && Math.abs(rawGrade) <= 30) {
+              currentSlope = currentSlope * 0.4 + rawGrade * 0.6;
+              if (currentSlope > maxSlope) maxSlope = currentSlope;
+              if (dAlt > 0.3) {
+                elevGain += dAlt;
+                if (rawGrade >= 0.5) {
+                  elevGainUphill += dAlt;
+                  distUphill += dSlope;
+                }
+              }
+            }
+            lastSlopeRef = { lat, lon, alt: smoothAlt };
+          }
+        }
+      }
+
+      updateUI();
+    }
+
+    // --- GPS Reale ---
+    function startRealGPS() {
+      if (watchId !== null) return;
+      if (!window.isSecureContext) {
+        setBadge('Serve HTTPS', 'err');
+        setStatus('Per il GPS reale apri l\'app da indirizzo HTTPS (GitHub Pages).');
+        return;
+      }
+      if (!('geolocation' in navigator)) {
+        setBadge('No GPS', 'err');
+        setStatus('Geolocalizzazione non supportata su questo dispositivo.');
+        return;
+      }
+      setBadge('Ricerca GPS...', 'warn');
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          const c = pos.coords;
+          const acc = Math.round(c.accuracy || 0);
+          setBadge(`GPS ±${acc}m`, acc <= 15 ? 'ok' : 'warn');
+          processFix(c.latitude, c.longitude, c.altitude, c.speed, c.accuracy);
+        },
+        err => {
+          setBadge('Errore GPS', 'err');
+          if (err.code === 1) {
+            setStatus('Permesso Posizione negato: abilitalo nelle impostazioni del browser.');
+          } else {
+            setStatus(`GPS: ${err.message}`);
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    }
+
+    function stopRealGPS() {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+    }
+
+    // --- Simulazione Demo ---
+    function stepDemo() {
+      const factor = ghostData.length > 0 ? 1.08 : 1.0;
+      const t = demoSec * factor;
+      const angle = t * 0.022;
+      const lat = demoBase[0] + Math.sin(angle) * 0.0028;
+      const lon = demoBase[1] + Math.sin(angle * 2) * 0.0020;
+      const alt = 120 + 18 * (1 - Math.cos(t * 0.025));
+
+      let speedMs = 0;
+      if (demoPrevPt) {
+        speedMs = distMeters(demoPrevPt.lat, demoPrevPt.lon, lat, lon);
+      }
+      demoPrevPt = { lat, lon };
+      demoSec++;
+      processFix(lat, lon, alt, speedMs, 4);
+    }
+
+    // --- Loop 1 secondo (salvataggio + Bici Ghost) ---
+    function tick() {
+      if (state !== 'recording') return;
+
+      if (demoMode) stepDemo();
+
+      if (currentFix) {
+        records.push({
+          s: elapsedSec,
+          lat: currentFix.lat,
+          lon: currentFix.lon,
+          alt: currentFix.alt !== null ? currentFix.alt : 0,
+          spd: currentFix.speedKmh,
+          slp: currentSlope,
+          dist: totalDist
+        });
+      }
+
+      if (ghostData.length > 0) {
+        while (ghostIdx + 1 < ghostData.length && ghostData[ghostIdx + 1].s <= elapsedSec) {
+          ghostIdx++;
+        }
+        const gp = ghostData[ghostIdx];
+        if (ghostMarker) ghostMarker.setLatLng([gp.lat, gp.lon]);
+        const gap = Math.round(totalDist - gp.dist);
+        const sign = gap >= 0 ? '+' : '';
+        elGhostGap.textContent = `${sign}${gap} m`;
+        elGhostGap.className = gap >= 0 ? 'ahead' : 'behind';
+        elGhostInfo.textContent = `${gp.spd.toFixed(1)} km/h · ${gp.slp.toFixed(1)}%`;
+        elGhostOverlay.style.display = 'block';
+      }
+
+      updateUI();
+      elapsedSec++;
+    }
+
+    // --- Costruzione, download e parsing CSV ---
+    function buildCSV() {
+      const stamp = defaultRideName().replace(/^giro_/, '');
+      const lines = [
+        '# BICI_GHOST_CSV v1',
+        `# Data: ${stamp}`,
+        `# Durata_s: ${elapsedSec}`,
+        `# Distanza_m: ${totalDist.toFixed(1)}`,
+        `# Dislivello_Pos_m: ${elevGain.toFixed(1)}`,
+        `# Pendenza_Media_Salita_%: ${getAvgUphillSlope().toFixed(2)}`,
+        `# Pendenza_Max_%: ${maxSlope.toFixed(2)}`,
+        'secondi,lat,lon,altitudine,velocita_kmh,pendenza,distanza_m'
+      ];
+      for (const r of records) {
+        lines.push(`${r.s},${r.lat.toFixed(6)},${r.lon.toFixed(6)},${r.alt.toFixed(1)},${r.spd.toFixed(1)},${r.slp.toFixed(2)},${r.dist.toFixed(1)}`);
+      }
+      return lines.join('\n');
+    }
+
+    function downloadCSV(fileName, csvText) {
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function applyGhostCSV(text, label) {
+      if (!text || typeof text !== 'string') {
+        setStatus('File Ghost vuoto o non valido');
+        return;
+      }
+      const rows = text.split(/\r?\n/);
+      const parsed = [];
+      let sep = ',';
+      let cumDist = 0;
+
+      for (const raw of rows) {
+        const line = raw.trim();
+        if (!line || line.startsWith('#')) continue;
+        if (line.includes(';')) sep = ';';
+        const c = line.split(sep).map(x => x.trim());
+        const s = parseFloat(c[0]);
+        const lat = parseFloat(c[1]);
+        const lon = parseFloat(c[2]);
+        if (isNaN(s) || isNaN(lat) || isNaN(lon)) continue;
+
+        const alt = parseFloat(c[3]) || 0;
+        let spd = 0, slp = 0, dist = NaN;
+        if (c.length >= 7) {
+          spd = parseFloat(c[4]) || 0;
+          slp = parseFloat(c[5]) || 0;
+          dist = parseFloat(c[6]);
+        } else {
+          slp = parseFloat(c[4]) || 0;
+        }
+
+        if (parsed.length > 0) {
+          const prev = parsed[parsed.length - 1];
+          const d = distMeters(prev.lat, prev.lon, lat, lon);
+          cumDist += d;
+          if (c.length < 7 && s > prev.s) spd = (d / (s - prev.s)) * 3.6;
+        }
+        if (isNaN(dist)) dist = cumDist;
+
+        parsed.push({ s, lat, lon, alt, spd, slp, dist });
+      }
+
+      if (parsed.length < 2) {
+        setStatus('CSV non valido o troppo corto');
+        return;
+      }
+
+      ghostData = parsed;
+      ghostIdx = 0;
+      const coords = parsed.map(p => [p.lat, p.lon]);
+      if (ghostLine) map.removeLayer(ghostLine);
+      if (ghostMarker) map.removeLayer(ghostMarker);
+
+      ghostLine = L.polyline(coords, { color: '#a855f7', weight: 4, dashArray: '8, 8', opacity: 0.85 }).addTo(map);
+      ghostMarker = L.marker(coords[0], { icon: ghostIcon, zIndexOffset: 150 }).addTo(map);
+      map.fitBounds(ghostLine.getBounds(), { padding: [30, 30] });
+
+      elGhostOverlay.style.display = 'block';
+      elGhostGap.textContent = 'Pronto';
+      elGhostGap.className = '';
+      elGhostInfo.textContent = `${parsed[parsed.length - 1].s} s · ${(parsed[parsed.length - 1].dist / 1000).toFixed(2)} km`;
+      setStatus(`Ghost caricato: ${label ? label + ' · ' : ''}${parsed.length} punti`);
+      ghostModal.classList.remove('open');
+    }
+
+    function openRideListModal() {
+      const rides = loadRideIndex();
+      rideListEl.innerHTML = '';
+
+      if (rides.length === 0) {
+        const empty = document.createElement('p');
+        empty.textContent = 'Nessun giro salvato nell\'app. Registra un giro o usa "Importa CSV".';
+        empty.style.padding = '12px 4px';
+        empty.style.textAlign = 'center';
+        rideListEl.appendChild(empty);
+      } else {
+        for (const r of rides) {
+          const item = document.createElement('div');
+          item.className = 'ride-item';
+
+          const title = document.createElement('div');
+          title.className = 'ride-name';
+          title.textContent = r.name.replace(/\.csv$/i, '');
+
+          const meta = document.createElement('div');
+          meta.className = 'ride-meta';
+          meta.textContent = `${(r.distM / 1000).toFixed(2)} km · ${fmtTime(r.durSec)} · +${Math.round(r.elevM)} m · Max ${Number(r.maxSlope || 0).toFixed(1)}%`;
+
+          const btns = document.createElement('div');
+          btns.className = 'ride-btns';
+
+          const bLoad = document.createElement('button');
+          bLoad.className = 'rb-load';
+          bLoad.type = 'button';
+          bLoad.textContent = 'Ghost';
+          bLoad.onclick = () => {
+            const csv = getRideCsvFromStorage(r.name);
+            applyGhostCSV(csv, r.name.replace(/\.csv$/i, ''));
+          };
+
+          const bExp = document.createElement('button');
+          bExp.className = 'rb-exp';
+          bExp.type = 'button';
+          bExp.textContent = 'CSV';
+          bExp.onclick = () => {
+            const csv = getRideCsvFromStorage(r.name);
+            if (!csv) { setStatus('Giro non trovato'); return; }
+            downloadCSV(r.name, csv);
+            setStatus(`CSV scaricato: ${r.name}`);
+          };
+
+          const bDel = document.createElement('button');
+          bDel.className = 'rb-del';
+          bDel.type = 'button';
+          bDel.textContent = 'Elimina';
+          bDel.onclick = () => {
+            if (pendingDeleteTag === r.name) {
+              clearTimeout(pendingDeleteTimer);
+              pendingDeleteTag = null;
+              deleteRideFromStorage(r.name);
+              item.remove();
+              setStatus(`Eliminato: ${r.name}`);
+            } else {
+              pendingDeleteTag = r.name;
+              bDel.textContent = 'Conferma?';
+              bDel.classList.add('confirm');
+              clearTimeout(pendingDeleteTimer);
+              pendingDeleteTimer = setTimeout(() => {
+                pendingDeleteTag = null;
+                bDel.textContent = 'Elimina';
+                bDel.classList.remove('confirm');
+              }, 3000);
+            }
+          };
+
+          btns.appendChild(bLoad);
+          btns.appendChild(bExp);
+          btns.appendChild(bDel);
+          item.appendChild(title);
+          item.appendChild(meta);
+          item.appendChild(btns);
+          rideListEl.appendChild(item);
+        }
+      }
+
+      ghostModal.classList.add('open');
+    }
+
+    // --- Eventi UI ---
+    elBadge.addEventListener('click', () => {
+      if (!demoMode) startRealGPS();
+    });
+
+    btnStart.addEventListener('click', () => {
+      state = 'recording';
+      elapsedSec = 0;
+      totalDist = 0;
+      currentSlope = 0;
+      maxSlope = 0;
+      elevGain = 0;
+      elevGainUphill = 0;
+      distUphill = 0;
+      smoothAlt = null;
+      lastTrackPt = null;
+      lastSlopeRef = null;
+      lastFixForSpeed = null;
+      userPath = [];
+      records = [];
+      userLine.setLatLngs([]);
+      ghostIdx = 0;
+      demoSec = 0;
+      demoPrevPt = null;
+      followMe = true;
+      btnFollow.classList.add('active');
+
+      if (ghostData.length > 0 && ghostMarker) {
+        ghostMarker.setLatLng([ghostData[0].lat, ghostData[0].lon]);
+      }
+
+      btnStart.disabled = true;
+      btnPause.disabled = false;
+      btnPause.textContent = 'PAUSA';
+      btnStop.disabled = false;
+
+      if (!demoMode) startRealGPS();
+      requestWakeLock();
+      setStatus('Registrazione attiva (1 punto/secondo)');
+
+      if (timerId) clearInterval(timerId);
+      tick();
+      timerId = setInterval(tick, 1000);
+    });
+
+    btnPause.addEventListener('click', () => {
+      if (state === 'recording') {
+        state = 'paused';
+        btnPause.textContent = 'RIPRENDI';
+        setStatus('In pausa');
+      } else if (state === 'paused') {
+        state = 'recording';
+        lastTrackPt = null;
+        lastSlopeRef = null;
+        lastFixForSpeed = null;
+        btnPause.textContent = 'PAUSA';
+        setStatus('Registrazione ripresa');
+      }
+    });
+
+    btnStop.addEventListener('click', () => {
+      state = 'idle';
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      releaseWakeLock();
+      btnStart.disabled = false;
+      btnPause.disabled = true;
+      btnPause.textContent = 'PAUSA';
+      btnStop.disabled = true;
+      updateUI();
+      setStatus(`Fermato: ${records.length} punti pronti. Premi Salva Giro.`);
+    });
+
+    btnDemo.addEventListener('click', () => {
+      demoMode = !demoMode;
+      btnDemo.classList.toggle('active', demoMode);
+      if (demoMode) {
+        stopRealGPS();
+        setBadge('DEMO', 'warn');
+        setStatus('Demo attiva: premi START per simulare il percorso');
+      } else {
+        setBadge('GPS off', '');
+        if (state === 'recording') startRealGPS();
+        setStatus('Demo disattivata');
+      }
+    });
+
+    btnFollow.addEventListener('click', () => {
+      followMe = true;
+      btnFollow.classList.add('active');
+      if (currentFix) map.panTo([currentFix.lat, currentFix.lon]);
+    });
+
+    clearGhostBtn.addEventListener('click', () => {
+      ghostData = [];
+      ghostIdx = 0;
+      if (ghostMarker) { map.removeLayer(ghostMarker); ghostMarker = null; }
+      if (ghostLine) { map.removeLayer(ghostLine); ghostLine = null; }
+      elGhostOverlay.style.display = 'none';
+      setStatus('Ghost rimosso');
+    });
+
+    btnSave.addEventListener('click', () => {
+      if (records.length === 0) return;
+      saveNameInput.value = defaultRideName();
+      saveModal.classList.add('open');
+    });
+
+    saveCancelBtn.addEventListener('click', () => saveModal.classList.remove('open'));
+
+    saveDownloadBtn.addEventListener('click', () => {
+      const fileName = sanitizeName(saveNameInput.value);
+      const csv = buildCSV();
+      saveModal.classList.remove('open');
+      downloadCSV(fileName, csv);
+      setStatus(`CSV scaricato: ${fileName}`);
+    });
+
+    saveConfirmBtn.addEventListener('click', () => {
+      const fileName = sanitizeName(saveNameInput.value);
+      const csv = buildCSV();
+      const summary = {
+        date: defaultRideName().replace(/^giro_/, ''),
+        durSec: elapsedSec,
+        distM: totalDist,
+        elevM: elevGain,
+        avgSlope: getAvgUphillSlope(),
+        maxSlope: maxSlope,
+        points: records.length
+      };
+      saveModal.classList.remove('open');
+      const res = saveRideToStorage(fileName, csv, summary);
+      if (res.ok) {
+        setStatus(`Salvato nell'app: ${fileName.replace(/\.csv$/i, '')}`);
+      } else {
+        downloadCSV(fileName, csv);
+        setStatus(`Memoria app piena (${res.error}): scaricato come CSV`);
+      }
+    });
+
+    btnGhost.addEventListener('click', openRideListModal);
+    ghostCloseBtn.addEventListener('click', () => ghostModal.classList.remove('open'));
+    importCsvBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => applyGhostCSV(ev.target.result, file.name);
+      reader.readAsText(file);
+      fileInput.value = '';
+    });
+  </script>
+</body>
+</html>
