@@ -1,12 +1,11 @@
 {
-  "version": 9,
-  "label": "v9",
+  "version": 10,
+  "label": "v10",
   "date": "2026-12-27",
-  "notes": "Avviso aggiornamenti con riepilogo novità, calorie da battito perfezionate, fasi cardio in % e manuale aggiornato",
+  "notes": "Manuale aggiornato con fasce cardio BLE compatibili e FAQ telefonate",
   "changes": [
-    "Riassunto delle modifiche mostrato direttamente nell'avviso di nuova versione",
-    "Calcolo calorie basato sul battito perfezionato (scelta Medio/Uomo/Donna, FC max opzionale e ricalcolo CSV da fc_bpm)",
-    "Riepilogo fasi cardio in %: Estremo, Resistenza anaerobica, Resistenza aerobica, Combustione dei grassi, Riscaldamento",
-    "Manuale Istruzioni aggiornato con cronologia versioni"
+    "Nuova sezione nel manuale: fasce e sensori cardio compatibili e non compatibili (Bluetooth BLE 0x180D)",
+    "Nuova FAQ su telefonate, vivavoce e auricolare durante la registrazione",
+    "Cronologia modifiche aggiornata alla versione v10"
   ]
 }

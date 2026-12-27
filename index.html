@@ -1151,6 +1151,17 @@
     </div>
 
     <div class="panel-box">
+      <h2 class="panel-title">Fasce cardio compatibili (Bluetooth BLE)</h2>
+      <p class="panel-sub">L'app legge qualsiasi sensore cardiaco che trasmette il profilo standard <strong>Bluetooth Low Energy GATT Heart Rate</strong> (servizio <code>0x180D</code>, caratteristica <code>0x2A37</code>).</p>
+      <ul class="guide-list">
+        <li><strong>Compatibili in genere:</strong> la maggior parte delle fasce toraciche e dei bracciali ottici BLE standard di marchi come <strong>Polar</strong>, <strong>Wahoo</strong>, <strong>CooSpo</strong> e i modelli <strong>Garmin</strong> Bluetooth / dual-band (verifica sempre nella scheda del sensore la voce Bluetooth Heart Rate / <code>0x180D</code>).</li>
+        <li><strong>Non compatibili:</strong> sensori <strong>solo ANT+</strong> (il browser non può leggerli) e molti smartwatch economici — tra cui in genere i modelli gestiti con app come <strong>GloryFit / GloryFitPro</strong> — che non espongono il profilo standard <code>0x180D</code> verso app esterne.</li>
+        <li><strong>Browser supportati:</strong> Android e PC con <strong>Chrome</strong> o <strong>Edge</strong> (su indirizzo HTTPS). Su <strong>iPhone e iPad</strong>, Safari e Chrome non supportano Web Bluetooth: serve un browser compatibile come <strong>Bluefy</strong>.</li>
+        <li><strong>Suggerimenti d'uso:</strong> inumidire leggermente gli elettrodi della fascia prima di partire; se attivi la modalità aereo, riattiva solo il Bluetooth per mantenere il collegamento live.</li>
+      </ul>
+    </div>
+
+    <div class="panel-box">
       <h2 class="panel-title">Domande frequenti e problemi</h2>
       <details class="guide-faq">
         <summary>Il GPS non trova il segnale o dà valori strani</summary>
@@ -1169,6 +1180,10 @@
         <p>I percorsi vengono salvati nella memoria locale del browser (tipicamente circa 5 MB), sufficienti in genere per molte ore a 1 punto al secondo. Se lo spazio si riempie, l'app scarica automaticamente il giro come file CSV così non lo perdi.</p>
       </details>
       <details class="guide-faq">
+        <summary>Cosa succede se arriva una telefonata mentre registro?</summary>
+        <p>Una web app non può attivare automaticamente la risposta in vivavoce o su auricolare, né bloccare la schermata della chiamata. Se la chiamata manda l'app in secondo piano, il telefono sospende temporaneamente GPS e battito senza cancellare i punti già salvati; quando rientri la registrazione riprende. Per evitare interruzioni attiva <strong>Non disturbare</strong> prima di partire oppure rispondi dal banner superiore restando su Bici Ghost con vivavoce o auricolari.</p>
+      </details>
+      <details class="guide-faq">
         <summary>Posso importare vecchi file CSV?</summary>
         <p>Sì: sono compatibili i CSV v1, v2, v3, v4 e v5 (e file esterni separati da virgola o punto e virgola con colonne <em>secondi, lat, lon, altitudine, pendenza</em>). Se un CSV ha la colonna <em>fc_bpm</em> senza calorie, queste vengono ricalcolate tenendo conto del battito.</p>
       </details>
@@ -1185,21 +1200,21 @@
       <h2 class="panel-title">Cronologia modifiche</h2>
       <div class="guide-changelog">
         <div class="cl-item">
-          <strong>v9</strong> — Aggiornamento attuale:
+          <strong>v10</strong> — Aggiornamento attuale:
           <ul>
-            <li>Riassunto delle modifiche mostrato direttamente nell'avviso di nuova versione (e nella conferma dopo l'aggiornamento).</li>
-            <li>Calorie da battito cardiaco perfezionate (scelta <strong>Medio / Uomo / Donna</strong> e <strong>FC max</strong> opzionale in Profilo; ricalcolo da <code>fc_bpm</code> anche importando CSV senza calorie).</li>
-            <li>Nuovo riepilogo delle 5 fasi dell'uscita in %: <strong>Estremo</strong>, <strong>Resistenza anaerobica</strong>, <strong>Resistenza aerobica</strong>, <strong>Combustione dei grassi</strong> e <strong>Riscaldamento</strong> (CSV v5).</li>
-            <li>Manuale Istruzioni aggiornato con tutte le funzioni attive e questa cronologia.</li>
+            <li>Nuova sezione nel manuale con l'elenco delle fasce e dei sensori cardio Bluetooth BLE compatibili e non compatibili (<code>0x180D</code>).</li>
+            <li>Nuova FAQ sulla gestione delle telefonate (vivavoce/auricolare e limiti delle web app).</li>
+            <li>Cronologia modifiche e numero versione aggiornati a v10.</li>
           </ul>
         </div>
+        <div class="cl-item"><strong>v9:</strong> Riepilogo modifiche nell'avviso aggiornamento, calorie da battito perfezionate (Medio/Uomo/Donna, FC max opzionale, ricalcolo CSV da <code>fc_bpm</code>), 5 fasi cardio in % e manuale aggiornato.</div>
         <div class="cl-item"><strong>v8:</strong> Pulsante Connetti Cardio (BLE <code>0x180D</code>), esportazione GPX 1.1 con BPM, blocco tocchi anti-errore e protezione uscita/Indietro.</div>
         <div class="cl-item"><strong>v7:</strong> Pendenza calcolata ogni 30 m reali, media troncata multi-lettura, filtro su errore verticale e valori senza decimali.</div>
         <div class="cl-item"><strong>v6:</strong> Controllo automatico nuove versioni tramite <code>version.json</code> e banner di aggiornamento.</div>
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v9 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v10 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1285,8 +1300,8 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 9;
-    const APP_VERSION_LABEL = 'v9';
+    const APP_VERSION = 10;
+    const APP_VERSION_LABEL = 'v10';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
@@ -3099,7 +3114,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v9" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v10" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
