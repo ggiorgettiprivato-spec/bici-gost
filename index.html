@@ -144,6 +144,14 @@
 
     .controls { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; }
     .controls2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .controls3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; }
+    .controls-hr { display: grid; grid-template-columns: 1.45fr 1fr; gap: 6px; }
+    .btn-hr { background: #334155; color: #f8fafc; border: 1px solid #475569; }
+    .btn-hr.connected { background: #991b1b; border-color: #f87171; color: #fee2e2; }
+    .btn-lock { background: #1e293b; color: #e2e8f0; border: 1px solid #64748b; }
+    .btn-lock.locked { background: #b45309; border-color: #fbbf24; color: #fef3c7; }
+    .btn-gpx { background: #0f766e; color: #fff; }
+    button.ctrl.compact { padding: 8px 6px; font-size: 12px; }
     button.ctrl {
       border: none; border-radius: 8px; padding: 10px 6px;
       font-size: 13px; font-weight: 800; text-align: center;
@@ -392,7 +400,7 @@
 
     /* Schermo nero risparmio batteria (solo dati bianchi in grande) */
     #powerSaverOverlay {
-      position: fixed; inset: 0; z-index: 2000;
+      position: fixed; inset: 0; z-index: 2100;
       background: #000000; color: #ffffff;
       display: none; flex-direction: column;
       justify-content: space-evenly; align-items: center;
@@ -432,9 +440,8 @@
     /* Banner nuova versione / aggiornamento automatico */
     #updateBanner {
       display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      gap: 5px;
       padding: 8px 12px;
       background: #0c4a6e;
       border-bottom: 1px solid #38bdf8;
@@ -445,6 +452,31 @@
       z-index: 900;
     }
     #updateBanner.open { display: flex; }
+    .upd-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    #updateBannerNotes {
+      display: none;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: rgba(240, 249, 255, 0.92);
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      padding-top: 4px;
+      margin: 0;
+      max-height: 82px;
+      overflow-y: auto;
+    }
+    #updateBannerNotes.visible { display: block; }
+    #updateBannerNotes ul {
+      margin: 2px 0 0;
+      padding-left: 16px;
+    }
+    #updateBannerNotes li { margin-bottom: 1px; }
     #updateBanner.warn {
       background: #78350f;
       border-bottom-color: #f59e0b;
@@ -490,6 +522,134 @@
       min-height: 15px;
     }
 
+    /* Blocco tocchi anti-errore (mantiene mappa e dati visibili sotto) */
+    #touchLockOverlay {
+      position: fixed; inset: 0; z-index: 1500;
+      display: none; flex-direction: column;
+      justify-content: flex-end; align-items: center;
+      padding: 20px 16px max(26px, env(safe-area-inset-bottom));
+      background: rgba(2, 6, 23, 0.14);
+      touch-action: none;
+      user-select: none; -webkit-user-select: none;
+    }
+    #touchLockOverlay.active { display: flex; }
+    .lock-top-badge {
+      position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.90); border: 1px solid #f59e0b;
+      color: #fde68a; font-size: 11.5px; font-weight: 800;
+      padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.45);
+      pointer-events: none;
+    }
+    #unlockHoldBtn {
+      position: relative; overflow: hidden;
+      width: min(300px, 86vw);
+      border: 2px solid #fbbf24; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92); color: #fef3c7;
+      padding: 13px 18px; font-size: 13px; font-weight: 800;
+      letter-spacing: 0.02em; text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.55);
+      cursor: pointer; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+    }
+    #unlockHoldFill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      background: rgba(245, 158, 11, 0.45);
+      pointer-events: none;
+    }
+    #unlockHoldText { position: relative; z-index: 1; }
+    .hr-status-box {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; background: var(--card); border: 1px solid #1e293b;
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .hr-status-val {
+      font-size: 18px; font-weight: 800; color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+    .hr-status-val.live { color: #fca5a5; }
+    .sum-card.hr-card { display: none; }
+    .sum-card.hr-card.visible { display: block; }
+    .modal-actions-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Zone cardio (fasi uscita in %) */
+    .zones-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .zone-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .zone-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .zone-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: #f8fafc;
+      min-width: 0;
+    }
+    .zone-bpm {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .zone-pct {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: right;
+    }
+    .zone-bar-bg {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid #1e293b;
+      overflow: hidden;
+    }
+    .zone-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .guide-changelog {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cl-item {
+      background: var(--card);
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #cbd5e1;
+    }
+    .cl-item strong { color: #f8fafc; }
+    .cl-item ul {
+      margin: 4px 0 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
     /* Modali */
     .modal-bg {
       position: fixed; inset: 0; z-index: 1000;
@@ -529,14 +689,16 @@
     }
     .ride-name { font-size: 13px; font-weight: 700; word-break: break-all; }
     .ride-meta { font-size: 11px; color: var(--muted); }
-    .ride-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-    .ride-btns button {
+    .ride-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .ride-btns-exp { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .ride-btns button, .ride-btns-exp button {
       border: none; border-radius: 6px; padding: 7px 4px;
       font-size: 11.5px; font-weight: 700; color: #fff; cursor: pointer;
     }
     .rb-load { background: var(--ghost); }
     .rb-chart { background: #16a34a; }
     .rb-exp { background: #0284c7; }
+    .rb-gpx { background: #0f766e; }
     .rb-del { background: #475569; }
     .rb-del.confirm { background: var(--red); }
   </style>
@@ -554,11 +716,14 @@
   </header>
 
   <div id="updateBanner" role="status" aria-live="polite">
-    <span id="updateBannerMsg">Nuova versione disponibile</span>
-    <div class="upd-actions">
-      <button id="updateNowBtn" class="upd-btn primary" type="button">Aggiorna</button>
-      <button id="updateDismissBtn" class="upd-btn secondary" type="button">Dopo</button>
+    <div class="upd-top">
+      <span id="updateBannerMsg">Nuova versione disponibile</span>
+      <div class="upd-actions">
+        <button id="updateNowBtn" class="upd-btn primary" type="button">Aggiorna</button>
+        <button id="updateDismissBtn" class="upd-btn secondary" type="button">Dopo</button>
+      </div>
     </div>
+    <div id="updateBannerNotes"></div>
   </div>
 
   <!-- SCHERMO 1: MAPPA E REGISTRAZIONE LIVE -->
@@ -567,7 +732,7 @@
       <div id="map"></div>
       <div id="ghostOverlay">
         <div>Ghost <b id="ghostGap">0 m</b></div>
-        <div id="ghostInfo" style="color:#cbd5e1">0 km/h · 0.0%</div>
+        <div id="ghostInfo" style="color:#cbd5e1">0 km/h · 0%</div>
         <button id="clearGhostBtn" class="btn-clear-ghost" type="button">Rimuovi Ghost</button>
       </div>
       <button id="followBtn" class="map-btn active" type="button">Segui</button>
@@ -581,7 +746,7 @@
         </div>
         <div class="card">
           <div class="lbl">Pendenza</div>
-          <div class="val slp-blue" id="vSlope">0.0 <span class="unit">%</span></div>
+          <div class="val slp-blue" id="vSlope">0 <span class="unit">%</span></div>
         </div>
         <div class="card">
           <div class="lbl">Distanza</div>
@@ -596,14 +761,14 @@
         </div>
         <div class="card">
           <div class="lbl">Pend. Max</div>
-          <div class="val sm" id="vMaxSlope">0.0%</div>
+          <div class="val sm" id="vMaxSlope">0%</div>
         </div>
         <div class="card">
           <div class="lbl">Disl. +</div>
           <div class="val sm" id="vElev">0 m</div>
         </div>
         <div class="card">
-          <div class="lbl">Calorie</div>
+          <div class="lbl" id="lblKcal">Calorie</div>
           <div class="val sm" id="vKcal">0 kcal</div>
         </div>
       </div>
@@ -618,6 +783,11 @@
         <button id="btnSave" class="ctrl btn-save" type="button" disabled>Salva Giro</button>
         <button id="btnGhost" class="ctrl btn-ghost" type="button">Giri / Ghost</button>
         <input id="fileInput" type="file" accept=".csv,text/csv">
+      </div>
+
+      <div class="controls-hr">
+        <button id="btnHrDash" class="ctrl compact btn-hr" type="button">❤️ Connetti Cardio</button>
+        <button id="btnLock" class="ctrl compact btn-lock" type="button">🔒 Blocca</button>
       </div>
 
       <div id="statusBar">Premi START per registrare o Demo per provare subito</div>
@@ -682,6 +852,21 @@
           <input id="inpBikeWeight" type="number" min="4" max="40" step="0.5" value="12">
           <span id="bikeWeightHint" class="field-note">Riferimento tipico: bici normale 8–13 kg · e-bike 20–26 kg</span>
         </div>
+        <div class="form-field">
+          <label for="inpSex">Profilo calorie FC</label>
+          <select id="inpSex" class="form-select">
+            <option value="neutral">Medio (neutro)</option>
+            <option value="male">Uomo</option>
+            <option value="female">Donna</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="inpMaxHr">FC max (bpm, opz.)</label>
+          <input id="inpMaxHr" type="number" min="120" max="230" step="1" placeholder="Auto">
+        </div>
+        <div class="form-field full">
+          <span id="maxHrHint" class="field-note">Lasciando FC max vuota l'app usa la formula standard 220 − età per suddividere le 5 fasi cardio.</span>
+        </div>
       </div>
 
       <button id="btnSaveProfile" class="ctrl btn-start" type="button">Salva Profilo</button>
@@ -707,6 +892,14 @@
           <div class="lbl">Aerodinamica (CdA)</div>
           <div class="val" id="profCda">0.36 m²</div>
         </div>
+        <div class="info-pill">
+          <div class="lbl">FC max rif.</div>
+          <div class="val" id="profMaxHrRef">175 bpm</div>
+        </div>
+        <div class="info-pill">
+          <div class="lbl">Formula calorie FC</div>
+          <div class="val" id="profHrSexLabel">Medio</div>
+        </div>
         <div class="info-pill ebike-only" id="pillRiderShare">
           <div class="lbl">Quota ciclista</div>
           <div class="val" id="profRiderShare">45%</div>
@@ -729,6 +922,19 @@
         <button id="saverToggleBtn" class="switch-btn on" type="button" aria-pressed="true">ON</button>
       </div>
       <button id="btnTestSaver" class="btn-sec" type="button">Prova schermo nero ora</button>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">Cardiofrequenzimetro (Bluetooth BLE)</h2>
+      <div class="hr-status-box">
+        <div class="saver-row-text">
+          <span class="saver-row-title" id="hrDeviceName">Nessun sensore connesso</span>
+          <span class="saver-row-sub" id="hrStatusNote">Compatibile con fasce/bracciali BLE standard (servizio 0x180D).</span>
+        </div>
+        <span class="hr-status-val" id="hrProfileBpm">-- bpm</span>
+      </div>
+      <button id="btnHrProfile" class="ctrl btn-hr" type="button">❤️ Connetti Cardio</button>
+      <p class="panel-sub">Quando il cardio è attivo, le calorie usano il battito cardiaco (formula Keytel con il profilo <strong>Medio / Uomo / Donna</strong> impostato sopra, ideale in e-bike) e il Riepilogo calcola le <strong>5 fasi dell'uscita in %</strong>. Funziona su Android/PC con Chrome o Edge; su iPhone Safari non supporta Web Bluetooth (serve un browser come Bluefy).</p>
     </div>
   </section>
 
@@ -767,11 +973,11 @@
         </div>
         <div class="sum-card">
           <div class="lbl">Pendenza massima</div>
-          <div class="val" id="sumMaxSlope">0.0 <span class="unit">%</span></div>
+          <div class="val" id="sumMaxSlope">0 <span class="unit">%</span></div>
         </div>
         <div class="sum-card">
           <div class="lbl">Pend. media salita</div>
-          <div class="val" id="sumAvgSlope">0.0 <span class="unit">%</span></div>
+          <div class="val" id="sumAvgSlope">0 <span class="unit">%</span></div>
         </div>
         <div class="sum-card">
           <div class="lbl">Dislivello (+)</div>
@@ -781,11 +987,64 @@
           <div class="lbl">Perdita di quota (-)</div>
           <div class="val" id="sumElevLoss">0 <span class="unit">m</span></div>
         </div>
+        <div class="sum-card hr-card" id="sumAvgHrCard">
+          <div class="lbl">FC media</div>
+          <div class="val" id="sumAvgHr">-- <span class="unit">bpm</span></div>
+        </div>
+        <div class="sum-card hr-card" id="sumMaxHrCard">
+          <div class="lbl">FC massima</div>
+          <div class="val" id="sumMaxHr">-- <span class="unit">bpm</span></div>
+        </div>
       </div>
 
-      <div class="controls2">
+      <div class="controls3">
         <button id="sumBtnSave" class="ctrl btn-save" type="button" disabled>Salva Giro</button>
-        <button id="sumBtnAction" class="ctrl btn-ghost" type="button" disabled>Scarica CSV</button>
+        <button id="sumBtnAction" class="ctrl btn-ghost" type="button" disabled>CSV</button>
+        <button id="sumBtnGpx" class="ctrl btn-gpx" type="button" disabled>GPX</button>
+      </div>
+    </div>
+
+    <div class="panel-box" id="sumZonesBox">
+      <h2 class="panel-title">
+        <span>Fasi dell'uscita (zone cardio)</span>
+      </h2>
+      <div id="sumZonesMeta" class="panel-sub">Nessun battito registrato in questo giro: collega il cardiofrequenzimetro Bluetooth per calcolare le percentuali reali.</div>
+      <div class="zones-list">
+        <div class="zone-row">
+          <div class="zone-head">
+            <span class="zone-name-wrap"><span class="dot" style="background:#ef4444"></span>Estremo <span class="zone-bpm" id="zBpmExtreme">≥90%</span></span>
+            <span class="zone-pct" id="zPctExtreme">0%</span>
+          </div>
+          <div class="zone-bar-bg"><div class="zone-bar-fill" id="zBarExtreme" style="background:#ef4444"></div></div>
+        </div>
+        <div class="zone-row">
+          <div class="zone-head">
+            <span class="zone-name-wrap"><span class="dot" style="background:#f97316"></span>Resistenza anaerobica <span class="zone-bpm" id="zBpmAnaerobic">80–89%</span></span>
+            <span class="zone-pct" id="zPctAnaerobic">0%</span>
+          </div>
+          <div class="zone-bar-bg"><div class="zone-bar-fill" id="zBarAnaerobic" style="background:#f97316"></div></div>
+        </div>
+        <div class="zone-row">
+          <div class="zone-head">
+            <span class="zone-name-wrap"><span class="dot" style="background:#facc15"></span>Resistenza aerobica <span class="zone-bpm" id="zBpmAerobic">70–79%</span></span>
+            <span class="zone-pct" id="zPctAerobic">0%</span>
+          </div>
+          <div class="zone-bar-bg"><div class="zone-bar-fill" id="zBarAerobic" style="background:#facc15"></div></div>
+        </div>
+        <div class="zone-row">
+          <div class="zone-head">
+            <span class="zone-name-wrap"><span class="dot" style="background:#22c55e"></span>Combustione dei grassi <span class="zone-bpm" id="zBpmFatburn">60–69%</span></span>
+            <span class="zone-pct" id="zPctFatburn">0%</span>
+          </div>
+          <div class="zone-bar-bg"><div class="zone-bar-fill" id="zBarFatburn" style="background:#22c55e"></div></div>
+        </div>
+        <div class="zone-row">
+          <div class="zone-head">
+            <span class="zone-name-wrap"><span class="dot" style="background:#38bdf8"></span>Riscaldamento <span class="zone-bpm" id="zBpmWarmup">&lt;60%</span></span>
+            <span class="zone-pct" id="zPctWarmup">0%</span>
+          </div>
+          <div class="zone-bar-bg"><div class="zone-bar-fill" id="zBarWarmup" style="background:#38bdf8"></div></div>
+        </div>
       </div>
     </div>
 
@@ -856,7 +1115,9 @@
         <li><strong>Bici normale:</strong> calcola la potenza meccanica stimata sulle gambe in base a massa totale (persona + bici), velocità, pendenza e attriti stradali, convertendo in kcal con rendimento muscolare (~22%) più metabolismo basale.</li>
         <li><strong>E-bike:</strong> applica attriti e peso dell'e-bike, poi sottrae la quota stimata del motore in base al livello scelto (<span class="guide-chip">Off 0%</span>, <span class="guide-chip">Eco +60%</span>, <span class="guide-chip">Tour +120%</span>, <span class="guide-chip">Turbo +250%</span>).</li>
         <li>Sotto i 24 km/h il motore assiste fino a un picco stimato di 500 W; tra <strong>24 e 26 km/h</strong> l'assistenza scala progressivamente fino a staccarsi oltre i 25 km/h.</li>
-        <li>I valori sono stime indicative: vento, pressione gomme, tipo di fondo e risposta reale del motore possono far variare il consumo effettivo.</li>
+        <li><strong>Con cardiofrequenzimetro collegato:</strong> appena il sensore trasmette i BPM (40–230 bpm), il calcolo delle calorie passa automaticamente alla formula basata sul battito (<strong>Keytel 2005</strong>), usando peso, età e il profilo <strong>Medio / Uomo / Donna</strong> impostato in <span class="guide-chip">Profilo</span>. Su Mappa l'etichetta mostra <strong>Calorie ❤️</strong> e se il sensore si scollega l'app torna automaticamente alla stima fisica.</li>
+        <li><strong>Fasi dell'uscita (zone cardio in %):</strong> nel <span class="guide-chip">Riepilogo</span> il tempo con battito valido viene suddiviso rispetto alla <strong>FC max di riferimento</strong> (automatica <code>220 − età</code> oppure personalizzabile in <span class="guide-chip">Profilo</span>): <strong>Estremo</strong> (≥90%), <strong>Resistenza anaerobica</strong> (80–89%), <strong>Resistenza aerobica</strong> (70–79%), <strong>Combustione dei grassi</strong> (60–69%) e <strong>Riscaldamento</strong> (&lt;60%), con percentuali arrotondate che sommano al 100%.</li>
+        <li>I valori di calorie e zone cardio sono stime indicative (non mediche): vento, pressione gomme, fondo, stress e risposta reale di cuore o motore possono far variare i risultati.</li>
       </ul>
     </div>
 
@@ -882,6 +1143,9 @@
         <li><strong>Segui posizione:</strong> se sposti la mappa col dito, l'inseguimento si ferma; premi <span class="guide-chip blue">Segui</span> in basso a destra per tornare centrato su di te.</li>
         <li><strong>Connessione e offline:</strong> l'app si apre anche senza rete dopo la prima visita; i tasselli stradali di OpenStreetMap richiedono invece connessione dati per caricarsi.</li>
         <li><strong>Schermo acceso e risparmio batteria:</strong> durante la registrazione l'app prova a mantenere attivo lo schermo (Wake Lock). Dopo <strong>5 minuti senza tocchi</strong> passa a uno <strong>schermo nero</strong> con soli velocità, pendenza e distanza in bianco grande (utile soprattutto su schermi OLED/AMOLED e riducendo i ridisegni della mappa). Tocca un punto qualsiasi per riattivare la schermata normale per altri 5 minuti. Puoi disattivarlo o provarlo subito in <span class="guide-chip">Profilo</span>.</li>
+        <li><strong>Cardio Bluetooth (BLE):</strong> tocca <span class="guide-chip">❤️ Connetti Cardio</span> su Mappa o Profilo (Android/PC con Chrome o Edge e fascia BLE standard <code>0x180D</code>). Con cardio attivo, i BPM entrano nelle calorie, nelle 5 fasi cardio in %, nel CSV v5 e nel GPX.</li>
+        <li><strong>Esportazione GPX e CSV:</strong> da <em>Salva Giro</em>, <em>Riepilogo</em> o <em>Giri / Ghost</em> puoi esportare sia in CSV sia in GPX 1.1 (compatibile con Strava, Komoot e Garmin).</li>
+        <li><strong>Blocco tocchi e non chiusura:</strong> premi <span class="guide-chip amber">🔒 Blocca</span> per bloccare lo schermo dai tocchi accidentali (tieni premuto 1,5 s per sbloccare). Per impedire il cambio app o silenziare le telefonate servono le funzioni di sistema: <strong>Fissa app</strong> (Android) / <strong>Accesso Guidato</strong> (iPhone) e <strong>Non disturbare</strong> (o Modalità Aereo).</li>
         <li><strong>Installazione su Android:</strong> aprila in Chrome e tocca <span class="guide-chip blue">Installa</span> (o menu <strong>⋮ → Installa app</strong>). I dati restano salvati solo in questo browser/dispositivo.</li>
       </ul>
     </div>
@@ -890,7 +1154,7 @@
       <h2 class="panel-title">Domande frequenti e problemi</h2>
       <details class="guide-faq">
         <summary>Il GPS non trova il segnale o dà valori strani</summary>
-        <p>Spostati all'aperto lontano da palazzi alti o gallerie e controlla che il permesso <strong>Posizione</strong> sia attivo per Chrome/Bici Ghost. Per evitare sbalzi, l'app ignora i fix oltre ±40 m di precisione e calcola la pendenza su tratte di almeno 10 m.</p>
+        <p>Spostati all'aperto lontano da palazzi alti o gallerie e controlla che il permesso <strong>Posizione</strong> sia attivo per Chrome/Bici Ghost. L'app raccoglie tutte le letture GPS disponibili, ignora errori orizzontali oltre ±40 m (o verticali oltre ±40 m se segnalati dal telefono) e calcola la pendenza <strong>ogni 30 m</strong> con <strong>media troncata</strong> (scartando i valori più alti e più bassi), mostrandola senza decimali.</p>
       </details>
       <details class="guide-faq">
         <summary>Perché la modalità Demo fa muovere la bici su salite finte?</summary>
@@ -898,7 +1162,7 @@
       </details>
       <details class="guide-faq">
         <summary>Come funzionano gli aggiornamenti dell'app?</summary>
-        <p>Da questa versione in poi, quando apri l'app con connessione attiva, controlla automaticamente se esiste una nuova versione: se la trova mostra un avviso in alto e si aggiorna da sola (senza cancellare giri o profilo). Se stai registrando un giro o hai un percorso non salvato, aspetta che tu salvi o prema <strong>Aggiorna</strong>.</p>
+        <p>Quando apri l'app online, controlla automaticamente <code>version.json</code>: se esiste una nuova versione, mostra in alto un avviso con il <strong>riassunto delle modifiche apportate</strong> e si aggiorna da sola (riproponendo il riepilogo anche a fine aggiornamento). Non ricarica mai durante un giro attivo, con blocco attivo, schermo nero aperto o giro non salvato, e non cancella giri o profilo.</p>
       </details>
       <details class="guide-faq">
         <summary>Quanti giri posso salvare nell'app?</summary>
@@ -906,7 +1170,7 @@
       </details>
       <details class="guide-faq">
         <summary>Posso importare vecchi file CSV?</summary>
-        <p>Sì: sono compatibili sia i CSV precedenti (v1/v2) sia i nuovi v3 e file esterni separati da virgola o punto e virgola con colonne <em>secondi, lat, lon, altitudine, pendenza</em>.</p>
+        <p>Sì: sono compatibili i CSV v1, v2, v3, v4 e v5 (e file esterni separati da virgola o punto e virgola con colonne <em>secondi, lat, lon, altitudine, pendenza</em>). Se un CSV ha la colonna <em>fc_bpm</em> senza calorie, queste vengono ricalcolate tenendo conto del battito.</p>
       </details>
     </div>
 
@@ -917,7 +1181,25 @@
       <div id="updateCheckStatus"></div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v6 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="panel-box">
+      <h2 class="panel-title">Cronologia modifiche</h2>
+      <div class="guide-changelog">
+        <div class="cl-item">
+          <strong>v9</strong> — Aggiornamento attuale:
+          <ul>
+            <li>Riassunto delle modifiche mostrato direttamente nell'avviso di nuova versione (e nella conferma dopo l'aggiornamento).</li>
+            <li>Calorie da battito cardiaco perfezionate (scelta <strong>Medio / Uomo / Donna</strong> e <strong>FC max</strong> opzionale in Profilo; ricalcolo da <code>fc_bpm</code> anche importando CSV senza calorie).</li>
+            <li>Nuovo riepilogo delle 5 fasi dell'uscita in %: <strong>Estremo</strong>, <strong>Resistenza anaerobica</strong>, <strong>Resistenza aerobica</strong>, <strong>Combustione dei grassi</strong> e <strong>Riscaldamento</strong> (CSV v5).</li>
+            <li>Manuale Istruzioni aggiornato con tutte le funzioni attive e questa cronologia.</li>
+          </ul>
+        </div>
+        <div class="cl-item"><strong>v8:</strong> Pulsante Connetti Cardio (BLE <code>0x180D</code>), esportazione GPX 1.1 con BPM, blocco tocchi anti-errore e protezione uscita/Indietro.</div>
+        <div class="cl-item"><strong>v7:</strong> Pendenza calcolata ogni 30 m reali, media troncata multi-lettura, filtro su errore verticale e valori senza decimali.</div>
+        <div class="cl-item"><strong>v6:</strong> Controllo automatico nuove versioni tramite <code>version.json</code> e banner di aggiornamento.</div>
+      </div>
+    </div>
+
+    <div class="guide-version">Bici Ghost · Versione v9 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -952,7 +1234,7 @@
     <div class="ps-metric">
       <div class="ps-label">Pendenza</div>
       <div class="ps-value-wrap">
-        <span class="ps-value" id="psSlope">0.0</span>
+        <span class="ps-value" id="psSlope">0</span>
         <span class="ps-unit">%</span>
       </div>
     </div>
@@ -965,15 +1247,25 @@
     </div>
   </div>
 
+  <!-- Overlay blocco tocchi anti-errore -->
+  <div id="touchLockOverlay" aria-live="polite">
+    <div class="lock-top-badge">🔒 Blocco attivo — tocchi e uscita protetti</div>
+    <button id="unlockHoldBtn" type="button">
+      <span id="unlockHoldFill"></span>
+      <span id="unlockHoldText">Tieni premuto per sbloccare</span>
+    </button>
+  </div>
+
   <!-- Modale Salvataggio -->
   <div id="saveModal" class="modal-bg">
     <div class="modal">
       <h3>Salva giro</h3>
-      <p>Nome del giro (salva dati, riepilogo e tracciato nell'app; puoi anche scaricare il CSV):</p>
-      <input id="saveNameInput" type="text" maxlength="40" placeholder="giro_2026-12-23_17-10">
-      <div class="modal-actions">
+      <p>Nome del giro (salva nell'app oppure scarica direttamente in CSV o GPX):</p>
+      <input id="saveNameInput" type="text" maxlength="40" placeholder="giro_2026-12-27_10-00">
+      <button id="saveConfirmBtn" class="ctrl btn-save" type="button">Salva in App</button>
+      <div class="modal-actions-2">
         <button id="saveDownloadBtn" class="btn-sec" type="button">Solo CSV</button>
-        <button id="saveConfirmBtn" class="ctrl btn-save" type="button">Salva in App</button>
+        <button id="saveDownloadGpxBtn" class="ctrl btn-gpx" type="button">Solo GPX</button>
       </div>
       <button id="saveCancelBtn" class="btn-sec" type="button">Annulla</button>
     </div>
@@ -993,25 +1285,70 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 6;
-    const APP_VERSION_LABEL = 'v6';
+    const APP_VERSION = 9;
+    const APP_VERSION_LABEL = 'v9';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
+    const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     let swRegistration = null;
     let updateCheckInFlight = false;
     let updateLastCheckTs = 0;
     let updateCountdownTimer = null;
     let updateTargetVersion = null;
     let updateTargetLabel = '';
+    let updateTargetNotes = { notes: '', changes: [] };
     let updateDismissedVersion = null;
     let updateApplying = false;
 
     const updateBanner = document.getElementById('updateBanner');
     const updateBannerMsg = document.getElementById('updateBannerMsg');
+    const updateBannerNotes = document.getElementById('updateBannerNotes');
     const updateNowBtn = document.getElementById('updateNowBtn');
     const updateDismissBtn = document.getElementById('updateDismissBtn');
     const btnCheckUpdate = document.getElementById('btnCheckUpdate');
     const updateCheckStatus = document.getElementById('updateCheckStatus');
+
+    function normalizeReleaseInfo(data) {
+      const notes = data && typeof data.notes === 'string' ? data.notes.trim() : '';
+      const changes = data && Array.isArray(data.changes)
+        ? data.changes.map(x => String(x || '').trim()).filter(Boolean)
+        : [];
+      return { notes, changes };
+    }
+
+    function releaseInfoText(info) {
+      if (!info) return '';
+      if (info.changes && info.changes.length > 0) return info.changes.join(' · ');
+      return info.notes || '';
+    }
+
+    function renderBannerReleaseNotes(info, prefix) {
+      updateBannerNotes.innerHTML = '';
+      if (!info || (!info.notes && (!info.changes || info.changes.length === 0))) {
+        updateBannerNotes.classList.remove('visible');
+        return;
+      }
+      if (prefix) {
+        const hdr = document.createElement('div');
+        hdr.textContent = prefix;
+        hdr.style.fontWeight = '700';
+        updateBannerNotes.appendChild(hdr);
+      }
+      if (info.changes && info.changes.length > 0) {
+        const ul = document.createElement('ul');
+        for (const item of info.changes) {
+          const li = document.createElement('li');
+          li.textContent = item;
+          ul.appendChild(li);
+        }
+        updateBannerNotes.appendChild(ul);
+      } else if (info.notes) {
+        const p = document.createElement('div');
+        p.textContent = info.notes;
+        updateBannerNotes.appendChild(p);
+      }
+      updateBannerNotes.classList.add('visible');
+    }
 
     function isHttpContext() {
       return location.protocol === 'http:' || location.protocol === 'https:';
@@ -1027,19 +1364,23 @@
     function hideUpdateBanner() {
       clearUpdateCountdown();
       updateBanner.classList.remove('open', 'warn', 'done');
+      updateBannerNotes.classList.remove('visible');
+      updateBannerNotes.innerHTML = '';
     }
 
-    function showDoneBanner(msg) {
+    function showDoneBanner(msg, info) {
       clearUpdateCountdown();
       updateBanner.classList.remove('warn');
       updateBanner.classList.add('open', 'done');
       updateBannerMsg.textContent = msg;
+      renderBannerReleaseNotes(info, 'Modifiche installate:');
       updateNowBtn.style.display = 'none';
       updateDismissBtn.style.display = 'inline-block';
       updateDismissBtn.textContent = 'OK';
+      const hasNotes = info && ((info.changes && info.changes.length > 0) || info.notes);
       setTimeout(() => {
         if (updateBanner.classList.contains('done')) hideUpdateBanner();
-      }, 4500);
+      }, hasNotes ? 9000 : 4500);
     }
 
     function canAutoReloadNow() {
@@ -1048,22 +1389,26 @@
       const busyRide = (state === 'recording' || state === 'paused');
       const unsavedRide = records.length > 0 && (typeof lastSavedName === 'undefined' || lastSavedName === null);
       const saverOn = (typeof saverActive !== 'undefined' && saverActive);
-      return !busyRide && !unsavedRide && !saverOn;
+      const lockOn = (typeof touchLocked !== 'undefined' && touchLocked);
+      return !busyRide && !unsavedRide && !saverOn && !lockOn;
     }
 
-    async function performAppUpdate(targetVer, targetLbl) {
+    async function performAppUpdate(targetVer, targetLbl, targetInfo) {
       if (updateApplying) return;
       updateApplying = true;
       clearUpdateCountdown();
+      const relInfo = targetInfo || updateTargetNotes;
       updateBanner.classList.remove('warn', 'done');
       updateBanner.classList.add('open');
       updateBannerMsg.textContent = `Aggiornamento a ${targetLbl} in corso...`;
+      renderBannerReleaseNotes(relInfo, 'Novità in installazione:');
       updateNowBtn.style.display = 'none';
       updateDismissBtn.style.display = 'none';
 
       try {
         sessionStorage.setItem(UPDATE_ATTEMPT_KEY, `${targetVer}:${Date.now()}`);
         sessionStorage.setItem(UPDATE_DONE_KEY, String(targetVer));
+        sessionStorage.setItem(UPDATE_NOTES_KEY, JSON.stringify(relInfo || {}));
       } catch (_) {}
 
       try {
@@ -1102,16 +1447,18 @@
       location.replace(nextUrl.toString());
     }
 
-    function showUpdateAvailable(remoteVer, remoteLabel, allowAuto) {
+    function showUpdateAvailable(remoteVer, remoteLabel, allowAuto, remoteInfo) {
       if (updateApplying) return;
       updateTargetVersion = remoteVer;
       updateTargetLabel = remoteLabel;
+      updateTargetNotes = remoteInfo || { notes: '', changes: [] };
       updateNowBtn.style.display = 'inline-block';
       updateNowBtn.textContent = 'Aggiorna';
       updateDismissBtn.style.display = 'inline-block';
       updateDismissBtn.textContent = 'Dopo';
       updateBanner.classList.remove('done');
       updateBanner.classList.add('open');
+      renderBannerReleaseNotes(updateTargetNotes, 'Novità in questa versione:');
 
       let recentAttempt = false;
       try {
@@ -1126,9 +1473,10 @@
         }
       } catch (_) {}
 
+      const hasNotes = (updateTargetNotes.changes && updateTargetNotes.changes.length > 0) || !!updateTargetNotes.notes;
       if (allowAuto && canAutoReloadNow() && !recentAttempt) {
         updateBanner.classList.remove('warn');
-        let secLeft = 3;
+        let secLeft = hasNotes ? 5 : 3;
         updateBannerMsg.textContent = `Nuova versione ${remoteLabel} disponibile — aggiornamento tra ${secLeft} s...`;
         clearUpdateCountdown();
         updateCountdownTimer = setInterval(() => {
@@ -1140,7 +1488,7 @@
           }
           secLeft--;
           if (secLeft <= 0) {
-            performAppUpdate(remoteVer, remoteLabel);
+            performAppUpdate(remoteVer, remoteLabel, updateTargetNotes);
           } else {
             updateBannerMsg.textContent = `Nuova versione ${remoteLabel} disponibile — aggiornamento tra ${secLeft} s...`;
           }
@@ -1182,17 +1530,23 @@
         const data = await res.json();
         const remoteVer = Number(data && data.version);
         const remoteLabel = (data && data.label) ? String(data.label) : `v${remoteVer}`;
+        const remoteInfo = normalizeReleaseInfo(data);
+        const summaryTxt = releaseInfoText(remoteInfo);
 
         if (isFinite(remoteVer) && remoteVer > APP_VERSION) {
           if (manual && updateCheckStatus) {
-            updateCheckStatus.textContent = `Trovata nuova versione: ${remoteLabel}`;
+            updateCheckStatus.textContent = summaryTxt
+              ? `Trovata ${remoteLabel}: ${summaryTxt}`
+              : `Trovata nuova versione: ${remoteLabel}`;
           }
           if (manual || updateDismissedVersion !== remoteVer) {
-            showUpdateAvailable(remoteVer, remoteLabel, !manual ? true : canAutoReloadNow());
+            showUpdateAvailable(remoteVer, remoteLabel, !manual ? true : canAutoReloadNow(), remoteInfo);
           }
         } else {
           if (manual && updateCheckStatus) {
-            updateCheckStatus.textContent = `Sei già all'ultima versione (${APP_VERSION_LABEL}).`;
+            updateCheckStatus.textContent = summaryTxt
+              ? `Sei già all'ultima versione (${APP_VERSION_LABEL}). Novità: ${summaryTxt}`
+              : `Sei già all'ultima versione (${APP_VERSION_LABEL}).`;
           }
         }
       } catch (_) {
@@ -1206,7 +1560,7 @@
 
     updateNowBtn.addEventListener('click', () => {
       if (updateTargetVersion !== null) {
-        performAppUpdate(updateTargetVersion, updateTargetLabel || `v${updateTargetVersion}`);
+        performAppUpdate(updateTargetVersion, updateTargetLabel || `v${updateTargetVersion}`, updateTargetNotes);
       }
     });
 
@@ -1231,13 +1585,19 @@
       try {
         const doneRaw = sessionStorage.getItem(UPDATE_DONE_KEY);
         if (doneRaw && Number(doneRaw) <= APP_VERSION) {
+          let savedInfo = { notes: '', changes: [] };
+          try {
+            const rawNotes = sessionStorage.getItem(UPDATE_NOTES_KEY);
+            if (rawNotes) savedInfo = normalizeReleaseInfo(JSON.parse(rawNotes));
+          } catch (_) {}
           sessionStorage.removeItem(UPDATE_DONE_KEY);
           sessionStorage.removeItem(UPDATE_ATTEMPT_KEY);
+          sessionStorage.removeItem(UPDATE_NOTES_KEY);
           if (location.search.includes('v=') && window.history && history.replaceState) {
             history.replaceState(null, '', location.pathname + location.hash);
           }
           window.addEventListener('load', () => {
-            showDoneBanner(`App aggiornata alla versione ${APP_VERSION_LABEL}`);
+            showDoneBanner(`App aggiornata alla versione ${APP_VERSION_LABEL}`, savedInfo);
           });
         }
       } catch (_) {}
@@ -1314,8 +1674,36 @@
       assistLevel: 'tour', // 'off' | 'eco' | 'tour' | 'turbo' (usato se ebike)
       personWeightKg: 75,
       age: 45,
-      bikeWeightKg: 12
+      bikeWeightKg: 12,
+      sex: 'neutral', // 'neutral' | 'male' | 'female'
+      maxHrCustom: 0  // 0 = auto (220 - età), oppure 120..230
     };
+
+    function normalizeSex(val) {
+      if (val === 'male' || val === 'female') return val;
+      return 'neutral';
+    }
+
+    function sexLabel(val) {
+      const s = normalizeSex(val);
+      if (s === 'male') return 'Uomo';
+      if (s === 'female') return 'Donna';
+      return 'Medio';
+    }
+
+    function normalizeMaxHrCustom(val) {
+      const n = Math.round(Number(val) || 0);
+      if (n >= 120 && n <= 230) return n;
+      return 0;
+    }
+
+    function getRefMaxHr(p) {
+      const prof = p || profile;
+      const custom = normalizeMaxHrCustom(prof && prof.maxHrCustom);
+      if (custom > 0) return custom;
+      const age = Math.max(10, Math.min(105, Math.round(Number(prof && prof.age) || 45)));
+      return Math.max(120, Math.min(220, 220 - age));
+    }
 
     function normalizeBikeType(val) {
       if (val === 'ebike' || val === 'mtb') return 'ebike';
@@ -1352,7 +1740,9 @@
           assistLevel: normalizeAssistLevel(p.assistLevel),
           personWeightKg: Math.max(30, Math.min(200, Number(p.personWeightKg) || 75)),
           age: Math.max(10, Math.min(105, Math.round(Number(p.age) || 45))),
-          bikeWeightKg: Math.max(4, Math.min(40, Number(p.bikeWeightKg) || 12))
+          bikeWeightKg: Math.max(4, Math.min(40, Number(p.bikeWeightKg) || 12)),
+          sex: normalizeSex(p.sex),
+          maxHrCustom: normalizeMaxHrCustom(p.maxHrCustom)
         };
       } catch (_) {
         return { ...DEFAULT_PROFILE };
@@ -1382,9 +1772,24 @@
       return Math.max(1000, 10 * p.personWeightKg + 1075 - 5 * p.age - 78);
     }
 
-    function calcKcalDelta(dtSec, speedKmh, slopePct, p) {
+    function calcKcalDelta(dtSec, speedKmh, slopePct, p, hrBpm) {
       if (!isFinite(dtSec) || dtSec <= 0) return 0;
       const prof = p || profile;
+      const restKcal = (estimateBmrDay(prof) / 86400) * dtSec;
+
+      // Se è disponibile il battito cardiaco (40–230 bpm), usa Keytel (2005) secondo il profilo scelto
+      const hrVal = Number(hrBpm);
+      if (isFinite(hrVal) && hrVal >= 40 && hrVal <= 230) {
+        const sex = normalizeSex(prof.sex);
+        const kcalMinM = (-55.0969 + 0.6309 * hrVal + 0.1988 * prof.personWeightKg + 0.2017 * prof.age) / 4.184;
+        const kcalMinF = (-20.4022 + 0.4472 * hrVal - 0.1263 * prof.personWeightKg + 0.074 * prof.age) / 4.184;
+        let kcalMin = (kcalMinM + kcalMinF) / 2;
+        if (sex === 'male') kcalMin = kcalMinM;
+        else if (sex === 'female') kcalMin = kcalMinF;
+        const hrKcal = (kcalMin / 60) * dtSec;
+        return Math.max(restKcal, hrKcal);
+      }
+
       const bt = normalizeBikeType(prof.bikeType);
       const bp = bikeParams(bt);
       const m = prof.personWeightKg + prof.bikeWeightKg;
@@ -1416,7 +1821,6 @@
         }
       }
       const activeKcal = (pRider * dtSec) / (0.22 * 4184);
-      const restKcal = (estimateBmrDay(prof) / 86400) * dtSec;
       return activeKcal + restKcal;
     }
 
@@ -1450,6 +1854,11 @@
           avgSlope: summary.avgSlope,
           maxSlope: summary.maxSlope,
           calories: summary.calories,
+          avgHr: summary.avgHr || 0,
+          maxHr: summary.maxHr || 0,
+          maxHrRef: summary.maxHrRef || 0,
+          hrCalPct: summary.hrCalPct || 0,
+          startIso: summary.startIso || '',
           profile: summary.profile,
           points: summary.points
         });
@@ -1473,9 +1882,103 @@
       } catch (_) {}
     }
 
+    // --- Calcolo 5 fasi cardio dell'uscita (in % della FC max di riferimento) ---
+    function computeHrZones(recs, refMaxHrInput) {
+      const refMaxHr = Math.max(120, Math.min(230, Math.round(Number(refMaxHrInput) || getRefMaxHr(profile))));
+      const secs = { extreme: 0, anaerobic: 0, aerobic: 0, fatburn: 0, warmup: 0 };
+      let totalSec = 0;
+
+      if (Array.isArray(recs)) {
+        for (let i = 0; i < recs.length; i++) {
+          const hr = Number(recs[i] && recs[i].hr) || 0;
+          if (hr < 40 || hr > 230) continue;
+          let dt = 1;
+          if (i > 0) {
+            const rawDt = (Number(recs[i].s) || 0) - (Number(recs[i - 1].s) || 0);
+            if (rawDt > 0 && rawDt <= 10) dt = rawDt;
+          }
+          const pct = (hr / refMaxHr) * 100;
+          if (pct >= 90) secs.extreme += dt;
+          else if (pct >= 80) secs.anaerobic += dt;
+          else if (pct >= 70) secs.aerobic += dt;
+          else if (pct >= 60) secs.fatburn += dt;
+          else secs.warmup += dt;
+          totalSec += dt;
+        }
+      }
+
+      const keys = ['extreme', 'anaerobic', 'aerobic', 'fatburn', 'warmup'];
+      const pcts = { extreme: 0, anaerobic: 0, aerobic: 0, fatburn: 0, warmup: 0 };
+
+      if (totalSec > 0) {
+        // Arrotondamento ai resti maggiori così il totale fa esattamente 100%
+        let floorSum = 0;
+        const remainders = [];
+        for (const k of keys) {
+          const exact = (secs[k] / totalSec) * 100;
+          const fl = Math.floor(exact);
+          pcts[k] = fl;
+          floorSum += fl;
+          remainders.push({ k, rem: exact - fl });
+        }
+        remainders.sort((a, b) => b.rem - a.rem);
+        let left = 100 - floorSum;
+        for (let i = 0; i < remainders.length && left > 0; i++) {
+          pcts[remainders[i].k] += 1;
+          left--;
+        }
+      }
+
+      const z5Min = Math.ceil(refMaxHr * 0.90);
+      const z4Min = Math.ceil(refMaxHr * 0.80);
+      const z3Min = Math.ceil(refMaxHr * 0.70);
+      const z2Min = Math.ceil(refMaxHr * 0.60);
+      const ranges = {
+        extreme: `${z5Min}+ bpm (≥90%)`,
+        anaerobic: `${z4Min}–${z5Min - 1} bpm (80–89%)`,
+        aerobic: `${z3Min}–${z4Min - 1} bpm (70–79%)`,
+        fatburn: `${z2Min}–${z3Min - 1} bpm (60–69%)`,
+        warmup: `<${z2Min} bpm (<60%)`
+      };
+
+      return { refMaxHr, totalSec, secs, pcts, ranges };
+    }
+
+    // --- Configurazione e helper pendenza (ogni 30 m, media troncata, interi) ---
+    const SLOPE_STEP_M = 30;
+    const ALT_SMOOTH_WIN = 7;
+
+    function fmtSlopeInt(val) {
+      const n = Math.round(Number(val) || 0);
+      return n === 0 ? 0 : n;
+    }
+
+    function trimmedMean(vals) {
+      if (!vals || vals.length === 0) return null;
+      const sorted = vals.slice().sort((a, b) => a - b);
+      const n = sorted.length;
+      if (n >= 5) {
+        const trim = Math.max(1, Math.floor(n * 0.2));
+        const mid = sorted.slice(trim, n - trim);
+        if (mid.length > 0) {
+          let sum = 0;
+          for (let i = 0; i < mid.length; i++) sum += mid[i];
+          return sum / mid.length;
+        }
+      } else if (n >= 3) {
+        const mid = sorted.slice(1, n - 1);
+        let sum = 0;
+        for (let i = 0; i < mid.length; i++) sum += mid[i];
+        return sum / mid.length;
+      }
+      let sum = 0;
+      for (let i = 0; i < n; i++) sum += sorted[i];
+      return sum / n;
+    }
+
     // --- Fascia colore pendenza (usata per UI live e grafico) ---
     function slopeBand(slp) {
-      const val = Number(slp) || 0;
+      const val = fmtSlopeInt(slp);
       if (val > 15) return { line: '#ef4444', fill: 'rgba(239, 68, 68, 0.20)', cls: 'slp-red', key: 'red' };
       if (val > 10) return { line: '#f97316', fill: 'rgba(249, 115, 22, 0.18)', cls: 'slp-orange', key: 'orange' };
       if (val > 5)  return { line: '#facc15', fill: 'rgba(250, 204, 21, 0.16)', cls: 'slp-yellow', key: 'yellow' };
@@ -1533,9 +2036,13 @@
 
     let currentFix = null;      // { lat, lon, alt, speedKmh, accuracy }
     let smoothAlt = null;
+    let altSmoothBuf = [];
     let lastTrackPt = null;
-    let lastSlopeRef = null;
     let lastFixForSpeed = null;
+    let slopeWinStartDist = 0;
+    let slopeWinAlts = [];
+    let slopeWinDists = [];
+    let slopePrevWin = null; // { alt, dist }
 
     let elapsedSec = 0;
     let totalDist = 0;
@@ -1548,6 +2055,26 @@
     let distUphill = 0;
     let totalCalories = 0;
     let lastSavedName = null;
+    let rideStartMs = 0;
+
+    // Stato cardiofrequenzimetro BLE (GATT 0x180D / 0x2A37)
+    let hrDevice = null;
+    let hrCharacteristic = null;
+    let hrConnected = false;
+    let currentHr = null;
+    let lastHrTs = 0;
+    let hrSum = 0;
+    let hrCount = 0;
+    let maxHr = 0;
+    let hrCalSec = 0;
+    let totalCalSec = 0;
+
+    // Stato blocco tocchi / anti-chiusura
+    let touchLocked = false;
+    let holdTimerId = null;
+    let holdStartTs = 0;
+    let backGuardActive = false;
+    const UNLOCK_HOLD_MS = 1500;
 
     let userPath = [];
     let records = [];           // { s, lat, lon, alt, spd, slp, dist, kcal }
@@ -1587,6 +2114,7 @@
     const elMaxSlope = document.getElementById('vMaxSlope');
     const elElev = document.getElementById('vElev');
     const elKcal = document.getElementById('vKcal');
+    const lblKcal = document.getElementById('lblKcal');
     const elBadge = document.getElementById('gpsBadge');
     const elStatus = document.getElementById('statusBar');
     const elGhostOverlay = document.getElementById('ghostOverlay');
@@ -1597,6 +2125,16 @@
     const btnStop = document.getElementById('btnStop');
     const btnSave = document.getElementById('btnSave');
     const btnGhost = document.getElementById('btnGhost');
+    const btnHrDash = document.getElementById('btnHrDash');
+    const btnLock = document.getElementById('btnLock');
+    const btnHrProfile = document.getElementById('btnHrProfile');
+    const hrDeviceName = document.getElementById('hrDeviceName');
+    const hrStatusNote = document.getElementById('hrStatusNote');
+    const hrProfileBpm = document.getElementById('hrProfileBpm');
+    const touchLockOverlay = document.getElementById('touchLockOverlay');
+    const unlockHoldBtn = document.getElementById('unlockHoldBtn');
+    const unlockHoldFill = document.getElementById('unlockHoldFill');
+    const unlockHoldText = document.getElementById('unlockHoldText');
     const btnDemo = document.getElementById('demoBtn');
     const btnFollow = document.getElementById('followBtn');
     const clearGhostBtn = document.getElementById('clearGhostBtn');
@@ -1610,6 +2148,9 @@
     const inpPersonWeight = document.getElementById('inpPersonWeight');
     const inpAge = document.getElementById('inpAge');
     const inpBikeWeight = document.getElementById('inpBikeWeight');
+    const inpSex = document.getElementById('inpSex');
+    const inpMaxHr = document.getElementById('inpMaxHr');
+    const maxHrHint = document.getElementById('maxHrHint');
     const bikeWeightHint = document.getElementById('bikeWeightHint');
     const btnSaveProfile = document.getElementById('btnSaveProfile');
     const profileSavedMsg = document.getElementById('profileSavedMsg');
@@ -1617,6 +2158,8 @@
     const profBmr = document.getElementById('profBmr');
     const profCrr = document.getElementById('profCrr');
     const profCda = document.getElementById('profCda');
+    const profMaxHrRef = document.getElementById('profMaxHrRef');
+    const profHrSexLabel = document.getElementById('profHrSexLabel');
     const pillRiderShare = document.getElementById('pillRiderShare');
     const pillMotorCut = document.getElementById('pillMotorCut');
     const profRiderShare = document.getElementById('profRiderShare');
@@ -1640,8 +2183,21 @@
     const sumAvgSlope = document.getElementById('sumAvgSlope');
     const sumElevGain = document.getElementById('sumElevGain');
     const sumElevLoss = document.getElementById('sumElevLoss');
+    const sumAvgHrCard = document.getElementById('sumAvgHrCard');
+    const sumMaxHrCard = document.getElementById('sumMaxHrCard');
+    const sumAvgHr = document.getElementById('sumAvgHr');
+    const sumMaxHr = document.getElementById('sumMaxHr');
+    const sumZonesMeta = document.getElementById('sumZonesMeta');
+    const zEls = {
+      extreme:   { bpm: document.getElementById('zBpmExtreme'),   pct: document.getElementById('zPctExtreme'),   bar: document.getElementById('zBarExtreme') },
+      anaerobic: { bpm: document.getElementById('zBpmAnaerobic'), pct: document.getElementById('zPctAnaerobic'), bar: document.getElementById('zBarAnaerobic') },
+      aerobic:   { bpm: document.getElementById('zBpmAerobic'),   pct: document.getElementById('zPctAerobic'),   bar: document.getElementById('zBarAerobic') },
+      fatburn:   { bpm: document.getElementById('zBpmFatburn'),   pct: document.getElementById('zPctFatburn'),   bar: document.getElementById('zBarFatburn') },
+      warmup:    { bpm: document.getElementById('zBpmWarmup'),    pct: document.getElementById('zPctWarmup'),    bar: document.getElementById('zBarWarmup') }
+    };
     const sumBtnSave = document.getElementById('sumBtnSave');
     const sumBtnAction = document.getElementById('sumBtnAction');
+    const sumBtnGpx = document.getElementById('sumBtnGpx');
     const chartModeAlt = document.getElementById('chartModeAlt');
     const chartModeSlp = document.getElementById('chartModeSlp');
     const slopeChart = document.getElementById('slopeChart');
@@ -1656,6 +2212,7 @@
     const saveNameInput = document.getElementById('saveNameInput');
     const saveCancelBtn = document.getElementById('saveCancelBtn');
     const saveDownloadBtn = document.getElementById('saveDownloadBtn');
+    const saveDownloadGpxBtn = document.getElementById('saveDownloadGpxBtn');
     const saveConfirmBtn = document.getElementById('saveConfirmBtn');
     const ghostModal = document.getElementById('ghostModal');
     const rideListEl = document.getElementById('rideList');
@@ -1706,9 +2263,15 @@
 
       profTotalMass.textContent = `${(p.personWeightKg + p.bikeWeightKg).toFixed(1)} kg`;
       profBmr.textContent = `${Math.round(estimateBmrDay(p))} kcal/g`;
+      const refMax = getRefMaxHr(p);
       profCrr.textContent = bp.crr.toFixed(3);
       profCda.textContent = `${bp.cda.toFixed(2)} m²`;
+      profMaxHrRef.textContent = `${refMax} bpm`;
+      profHrSexLabel.textContent = sexLabel(p.sex);
       profRiderShare.textContent = `${riderSharePct}%`;
+      maxHrHint.textContent = normalizeMaxHrCustom(p.maxHrCustom) > 0
+        ? `FC max personalizzata: ${refMax} bpm (svuota per usare 220 − età)`
+        : `Auto (220 − età): ${refMax} bpm per suddividere le 5 fasi cardio.`;
 
       bikeWeightHint.textContent = isEbike
         ? 'E-bike selezionata — peso tipico 20–26 kg'
@@ -1723,12 +2286,16 @@
       const pw = Math.max(30, Math.min(200, Number(inpPersonWeight.value) || 75));
       const ag = Math.max(10, Math.min(105, Math.round(Number(inpAge.value) || 45)));
       const bw = Math.max(4, Math.min(40, Number(inpBikeWeight.value) || 12));
+      const sx = normalizeSex(inpSex.value);
+      const mhc = inpMaxHr.value.trim() === '' ? 0 : normalizeMaxHrCustom(inpMaxHr.value);
       return {
         bikeType: draftBikeType,
         assistLevel: draftAssistLevel,
         personWeightKg: pw,
         age: ag,
-        bikeWeightKg: bw
+        bikeWeightKg: bw,
+        sex: sx,
+        maxHrCustom: mhc
       };
     }
 
@@ -1747,6 +2314,8 @@
       inpPersonWeight.value = profile.personWeightKg;
       inpAge.value = profile.age;
       inpBikeWeight.value = profile.bikeWeightKg;
+      inpSex.value = normalizeSex(profile.sex);
+      inpMaxHr.value = normalizeMaxHrCustom(profile.maxHrCustom) > 0 ? profile.maxHrCustom : '';
       updateProfilePreview(profile);
     }
 
@@ -1775,11 +2344,15 @@
       });
     });
 
-    [inpPersonWeight, inpAge, inpBikeWeight].forEach(el => {
+    [inpPersonWeight, inpAge, inpBikeWeight, inpMaxHr].forEach(el => {
       el.addEventListener('input', () => {
         profileSavedMsg.textContent = '';
         updateProfilePreview(readDraftProfile());
       });
+    });
+    inpSex.addEventListener('change', () => {
+      profileSavedMsg.textContent = '';
+      updateProfilePreview(readDraftProfile());
     });
 
     btnSaveProfile.addEventListener('click', () => {
@@ -1818,11 +2391,208 @@
       return `giro_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`;
     }
 
-    function sanitizeName(raw) {
-      let s = (raw || '').trim().replace(/\.csv$/i, '');
+    function sanitizeBaseName(raw) {
+      let s = (raw || '').trim().replace(/\.(csv|gpx)$/i, '');
       s = s.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
       if (!s) s = defaultRideName();
-      return s + '.csv';
+      return s;
+    }
+
+    function sanitizeName(raw) {
+      return sanitizeBaseName(raw) + '.csv';
+    }
+
+    function sanitizeGpxName(raw) {
+      return sanitizeBaseName(raw) + '.gpx';
+    }
+
+    // --- Cardiofrequenzimetro Bluetooth (Web Bluetooth GATT 0x180D / 0x2A37) ---
+    function getLiveHrBpm() {
+      if (!hrConnected || currentHr === null) return 0;
+      if ((Date.now() - lastHrTs) > 10000) return 0;
+      return currentHr;
+    }
+
+    function updateHrUI() {
+      const liveBpm = getLiveHrBpm();
+      if (hrConnected) {
+        const lbl = liveBpm > 0 ? `❤️ ${liveBpm} bpm` : '❤️ Connesso (-- bpm)';
+        btnHrDash.textContent = lbl;
+        btnHrDash.classList.add('connected');
+        btnHrProfile.textContent = 'Disconnetti Cardio';
+        btnHrProfile.classList.add('connected');
+        hrDeviceName.textContent = hrDevice && hrDevice.name ? hrDevice.name : 'Sensore Cardio BLE';
+        hrStatusNote.textContent = 'Connesso — calorie stimate dal battito.';
+        hrProfileBpm.textContent = liveBpm > 0 ? `${liveBpm} bpm` : '-- bpm';
+        hrProfileBpm.classList.toggle('live', liveBpm > 0);
+      } else {
+        btnHrDash.textContent = '❤️ Connetti Cardio';
+        btnHrDash.classList.remove('connected');
+        btnHrProfile.textContent = '❤️ Connetti Cardio';
+        btnHrProfile.classList.remove('connected');
+        hrDeviceName.textContent = 'Nessun sensore connesso';
+        hrStatusNote.textContent = 'Compatibile con fasce/bracciali BLE standard (servizio 0x180D).';
+        hrProfileBpm.textContent = '-- bpm';
+        hrProfileBpm.classList.remove('live');
+      }
+    }
+
+    function parseHrMeasurement(dataView) {
+      if (!dataView || dataView.byteLength < 2) return null;
+      const flags = dataView.getUint8(0);
+      const is16Bit = (flags & 0x01) !== 0;
+      if (is16Bit && dataView.byteLength < 3) return null;
+      const hr = is16Bit ? dataView.getUint16(1, true) : dataView.getUint8(1);
+      if (hr < 30 || hr > 240) return null;
+      return hr;
+    }
+
+    function onHrCharacteristicValueChanged(ev) {
+      const hr = parseHrMeasurement(ev.target.value);
+      if (hr === null) return;
+      currentHr = hr;
+      lastHrTs = Date.now();
+      if (state === 'recording') {
+        hrSum += hr;
+        hrCount++;
+        if (hr > maxHr) maxHr = hr;
+      }
+      updateHrUI();
+    }
+
+    function onHrDisconnected() {
+      hrConnected = false;
+      currentHr = null;
+      lastHrTs = 0;
+      if (hrCharacteristic) {
+        try { hrCharacteristic.removeEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged); } catch (_) {}
+        hrCharacteristic = null;
+      }
+      updateHrUI();
+      setStatus('Cardiofrequenzimetro disconnesso');
+    }
+
+    async function toggleHrConnection() {
+      if (hrConnected && hrDevice) {
+        try {
+          if (hrDevice.gatt && hrDevice.gatt.connected) hrDevice.gatt.disconnect();
+        } catch (_) {}
+        onHrDisconnected();
+        return;
+      }
+
+      if (!window.isSecureContext) {
+        setStatus("Per il Bluetooth serve aprire l'app da indirizzo HTTPS.");
+        return;
+      }
+      if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
+        setStatus('Bluetooth non supportato su questo browser (usa Chrome/Edge su Android o PC).');
+        hrStatusNote.textContent = 'Web Bluetooth non disponibile qui (su iPhone Safari non è supportato; usa Bluefy o Android Chrome).';
+        return;
+      }
+
+      try {
+        setStatus('Ricerca sensore cardio BLE...');
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: ['heart_rate'] }]
+        });
+        if (hrDevice) {
+          try { hrDevice.removeEventListener('gattserverdisconnected', onHrDisconnected); } catch (_) {}
+        }
+        hrDevice = device;
+        hrDevice.addEventListener('gattserverdisconnected', onHrDisconnected);
+
+        const server = await hrDevice.gatt.connect();
+        const service = await server.getPrimaryService('heart_rate');
+        const ch = await service.getCharacteristic('heart_rate_measurement');
+        await ch.startNotifications();
+        ch.addEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged);
+
+        hrCharacteristic = ch;
+        hrConnected = true;
+        currentHr = null;
+        lastHrTs = 0;
+        updateHrUI();
+        setStatus(`Cardio connesso: ${hrDevice.name || 'sensore BLE'}`);
+      } catch (err) {
+        const msg = err && err.name === 'NotFoundError'
+          ? 'Selezione cardio annullata'
+          : `Cardio: ${err && err.message ? err.message : 'connessione non riuscita'}`;
+        setStatus(msg);
+        updateHrUI();
+      }
+    }
+
+    // --- Blocco tocchi e protezione uscita / tasto Indietro ---
+    function shouldGuardExit() {
+      return touchLocked || state === 'recording' || state === 'paused' || (records.length > 0 && lastSavedName === null);
+    }
+
+    function ensureBackGuard() {
+      if (!shouldGuardExit() || backGuardActive) return;
+      try {
+        history.pushState({ biciGhostGuard: true }, '', location.href);
+        backGuardActive = true;
+      } catch (_) {}
+    }
+
+    function clearBackGuardFlag() {
+      backGuardActive = false;
+    }
+
+    function enterTouchLock() {
+      touchLocked = true;
+      touchLockOverlay.classList.add('active');
+      btnLock.classList.add('locked');
+      btnLock.textContent = '🔒 Bloccato';
+      ensureBackGuard();
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && el.requestFullscreen) {
+          el.requestFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+      setStatus('Schermo bloccato — tieni premuto per sbloccare');
+    }
+
+    function cancelUnlockHold() {
+      if (holdTimerId !== null) {
+        clearInterval(holdTimerId);
+        holdTimerId = null;
+      }
+      holdStartTs = 0;
+      unlockHoldFill.style.width = '0%';
+      unlockHoldText.textContent = 'Tieni premuto per sbloccare';
+    }
+
+    function exitTouchLock() {
+      cancelUnlockHold();
+      touchLocked = false;
+      touchLockOverlay.classList.remove('active');
+      btnLock.classList.remove('locked');
+      btnLock.textContent = '🔒 Blocca';
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+      if (!shouldGuardExit()) clearBackGuardFlag();
+      noteUserActivity();
+      setStatus('Schermo sbloccato');
+    }
+
+    function startUnlockHold(ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      if (holdTimerId !== null) return;
+      holdStartTs = Date.now();
+      unlockHoldText.textContent = 'Continua a tenere...';
+      holdTimerId = setInterval(() => {
+        const pct = Math.min(100, ((Date.now() - holdStartTs) / UNLOCK_HOLD_MS) * 100);
+        unlockHoldFill.style.width = `${pct}%`;
+        if (pct >= 100) {
+          exitTouchLock();
+        }
+      }, 40);
     }
 
     function setBadge(text, cls) {
@@ -1846,7 +2616,7 @@
     function updatePowerSaverValues() {
       const spd = currentFix ? currentFix.speedKmh : 0;
       psSpeed.textContent = spd.toFixed(1);
-      psSlope.textContent = currentSlope.toFixed(1);
+      psSlope.textContent = `${fmtSlopeInt(currentSlope)}`;
       psDist.textContent = (totalDist / 1000).toFixed(2);
     }
 
@@ -1941,14 +2711,16 @@
       const spd = currentFix ? currentFix.speedKmh : 0;
       const band = slopeBand(currentSlope);
       elSpeed.innerHTML = `${spd.toFixed(1)} <span class="unit">km/h</span>`;
-      elSlope.innerHTML = `${currentSlope.toFixed(1)} <span class="unit">%</span>`;
+      elSlope.innerHTML = `${fmtSlopeInt(currentSlope)} <span class="unit">%</span>`;
       elSlope.className = 'val ' + band.cls;
       elDist.innerHTML = `${(totalDist / 1000).toFixed(2)} <span class="unit">km</span>`;
       elTime.textContent = fmtTime(elapsedSec);
-      elMaxSlope.textContent = `${maxSlope.toFixed(1)}%`;
+      elMaxSlope.textContent = `${fmtSlopeInt(maxSlope)}%`;
       elElev.textContent = `${Math.round(elevGain)} m`;
       elKcal.textContent = `${Math.round(totalCalories)} kcal`;
+      lblKcal.textContent = getLiveHrBpm() >= 40 ? 'Calorie ❤️' : 'Calorie';
       btnSave.disabled = records.length === 0;
+      updateHrUI();
     }
 
     // --- Wake Lock ---
@@ -1982,7 +2754,7 @@
     });
 
     // --- Elaborazione fix GPS / Demo ---
-    function processFix(lat, lon, rawAlt, rawSpeedMs, accuracy) {
+    function processFix(lat, lon, rawAlt, rawSpeedMs, accuracy, altAccuracy) {
       lat = Number(lat);
       lon = Number(lon);
       if (!isFinite(lat) || !isFinite(lon) || (lat === 0 && lon === 0)) return;
@@ -1993,6 +2765,8 @@
         ? null : Number(rawSpeedMs);
       const accVal = (accuracy === null || accuracy === undefined || accuracy === '' || !isFinite(Number(accuracy)))
         ? null : Number(accuracy);
+      const altAccVal = (altAccuracy === null || altAccuracy === undefined || altAccuracy === '' || !isFinite(Number(altAccuracy)))
+        ? null : Number(altAccuracy);
 
       const now = Date.now();
       let speedKmh = 0;
@@ -2008,11 +2782,14 @@
       if (speedKmh > 95) speedKmh = lastFixForSpeed ? (currentFix ? currentFix.speedKmh : 0) : 0;
       lastFixForSpeed = { lat, lon, ts: now };
 
-      if (altVal !== null) {
-        smoothAlt = smoothAlt === null ? altVal : (smoothAlt * 0.7 + altVal * 0.3);
+      const altQualityOk = altVal !== null && (demoMode || altAccVal === null || altAccVal <= 40);
+      if (altQualityOk) {
+        altSmoothBuf.push(altVal);
+        if (altSmoothBuf.length > ALT_SMOOTH_WIN) altSmoothBuf.shift();
+        smoothAlt = trimmedMean(altSmoothBuf);
       }
 
-      currentFix = { lat, lon, alt: smoothAlt, speedKmh, accuracy: accVal };
+      currentFix = { lat, lon, alt: smoothAlt, speedKmh, accuracy: accVal, altAccuracy: altAccVal };
 
       if (!demoMode) demoBase = [lat, lon];
 
@@ -2056,30 +2833,43 @@
         }
       }
 
-      // Pendenza, dislivello positivo e perdita di quota su tratte >= 10 m
-      if (smoothAlt !== null) {
-        if (lastSlopeRef === null) {
-          lastSlopeRef = { lat, lon, alt: smoothAlt };
-        } else {
-          const dSlope = distMeters(lastSlopeRef.lat, lastSlopeRef.lon, lat, lon);
-          if (dSlope >= 10) {
-            const dAlt = smoothAlt - lastSlopeRef.alt;
-            const rawGrade = (dAlt / dSlope) * 100;
-            if (isFinite(rawGrade) && Math.abs(rawGrade) <= 30) {
-              currentSlope = currentSlope * 0.4 + rawGrade * 0.6;
-              if (currentSlope > maxSlope) maxSlope = currentSlope;
-              if (dAlt > 0.3) {
-                elevGain += dAlt;
-                if (rawGrade >= 0.5) {
-                  elevGainUphill += dAlt;
-                  distUphill += dSlope;
+      // Pendenza ogni 30 m di strada percorsa usando media troncata (scarta picchi alti e bassi)
+      if (altQualityOk) {
+        slopeWinAlts.push(altVal);
+        slopeWinDists.push(totalDist);
+        const winSpan = totalDist - slopeWinStartDist;
+        if (winSpan >= SLOPE_STEP_M && slopeWinAlts.length >= 1) {
+          const avgAlt = trimmedMean(slopeWinAlts);
+          let distSum = 0;
+          for (let i = 0; i < slopeWinDists.length; i++) distSum += slopeWinDists[i];
+          const avgDist = distSum / slopeWinDists.length;
+
+          if (slopePrevWin === null) {
+            slopePrevWin = { alt: avgAlt, dist: avgDist };
+          } else {
+            const dSlope = avgDist - slopePrevWin.dist;
+            if (dSlope >= SLOPE_STEP_M * 0.5) {
+              const dAlt = avgAlt - slopePrevWin.alt;
+              const rawGrade = (dAlt / dSlope) * 100;
+              if (isFinite(rawGrade) && Math.abs(rawGrade) <= 35) {
+                currentSlope = fmtSlopeInt(rawGrade);
+                if (currentSlope > maxSlope) maxSlope = currentSlope;
+                if (dAlt > 0.4) {
+                  elevGain += dAlt;
+                  if (currentSlope >= 1) {
+                    elevGainUphill += dAlt;
+                    distUphill += dSlope;
+                  }
+                } else if (dAlt < -0.4) {
+                  elevLoss += Math.abs(dAlt);
                 }
-              } else if (dAlt < -0.3) {
-                elevLoss += Math.abs(dAlt);
               }
+              slopePrevWin = { alt: avgAlt, dist: avgDist };
             }
-            lastSlopeRef = { lat, lon, alt: smoothAlt };
           }
+          slopeWinStartDist = totalDist;
+          slopeWinAlts = [];
+          slopeWinDists = [];
         }
       }
 
@@ -2105,7 +2895,7 @@
           const c = pos.coords;
           const acc = Math.round(c.accuracy || 0);
           setBadge(`GPS ±${acc}m`, acc <= 15 ? 'ok' : 'warn');
-          processFix(c.latitude, c.longitude, c.altitude, c.speed, c.accuracy);
+          processFix(c.latitude, c.longitude, c.altitude, c.speed, c.accuracy, c.altitudeAccuracy);
         },
         err => {
           setBadge('Errore GPS', 'err');
@@ -2161,7 +2951,7 @@
         speedMs = distMeters(demoPrevPt.lat, demoPrevPt.lon, lat, lon);
       }
       demoPrevPt = { lat, lon };
-      processFix(lat, lon, alt, speedMs, 4);
+      processFix(lat, lon, alt, speedMs, 4, 4);
     }
 
     // --- Loop 1 secondo (salvataggio + calorie + Bici Ghost) ---
@@ -2171,7 +2961,10 @@
       if (demoMode) stepDemo();
 
       const curSpd = currentFix ? currentFix.speedKmh : 0;
-      totalCalories += calcKcalDelta(1, curSpd, currentSlope, profile);
+      const curHr = getLiveHrBpm();
+      totalCalSec += 1;
+      if (curHr >= 40 && curHr <= 230) hrCalSec += 1;
+      totalCalories += calcKcalDelta(1, curSpd, currentSlope, profile, curHr);
 
       if (currentFix) {
         records.push({
@@ -2180,9 +2973,10 @@
           lon: currentFix.lon,
           alt: currentFix.alt !== null ? currentFix.alt : 0,
           spd: curSpd,
-          slp: currentSlope,
+          slp: fmtSlopeInt(currentSlope),
           dist: totalDist,
-          kcal: totalCalories
+          kcal: totalCalories,
+          hr: curHr
         });
       }
 
@@ -2197,7 +2991,7 @@
           const sign = gap >= 0 ? '+' : '';
           elGhostGap.textContent = `${sign}${gap} m`;
           elGhostGap.className = gap >= 0 ? 'ahead' : 'behind';
-          elGhostInfo.textContent = `${gp.spd.toFixed(1)} km/h · ${gp.slp.toFixed(1)}%`;
+          elGhostInfo.textContent = `${gp.spd.toFixed(1)} km/h · ${fmtSlopeInt(gp.slp)}%`;
           elGhostOverlay.style.display = 'block';
         } else {
           mapNeedsSync = true;
@@ -2213,8 +3007,10 @@
 
     // --- Costruzione, download e parsing CSV (v2 retrocompatibile con v1) ---
     function currentSummaryObj() {
+      const startIso = rideStartMs > 0 ? new Date(rideStartMs).toISOString() : new Date().toISOString();
       return {
         date: defaultRideName().replace(/^giro_/, ''),
+        startIso,
         durSec: elapsedSec,
         distM: totalDist,
         avgSpeedKmh: getAvgSpeedKmh(totalDist, elapsedSec),
@@ -2224,9 +3020,33 @@
         avgSlope: getAvgUphillSlope(),
         maxSlope: maxSlope,
         calories: totalCalories,
+        avgHr: hrCount > 0 ? Math.round(hrSum / hrCount) : 0,
+        maxHr: maxHr,
+        maxHrRef: getRefMaxHr(profile),
+        hrCalPct: totalCalSec > 0 ? Math.round((hrCalSec / totalCalSec) * 100) : 0,
         profile: { ...profile },
         points: records.length
       };
+    }
+
+    function resolveStartMsFromSummary(s) {
+      if (s && s.startIso) {
+        const parsed = Date.parse(s.startIso);
+        if (isFinite(parsed)) return parsed;
+      }
+      if (s && s.date) {
+        const m = String(s.date).match(/^(\d{4})-(\d{2})-(\d{2})[_\s](\d{2})[-:](\d{2})/);
+        if (m) {
+          const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), 0);
+          if (isFinite(dt.getTime())) return dt.getTime();
+        }
+      }
+      return Date.now();
+    }
+
+    function escapeXml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
     }
 
     function buildCSV(summaryOverride, recsOverride) {
@@ -2235,11 +3055,17 @@
       const p = s.profile || profile;
       const bt = normalizeBikeType(p.bikeType);
       const assistStr = bt === 'ebike' ? normalizeAssistLevel(p.assistLevel) : 'none';
+      const refMax = Math.round(Number(s.maxHrRef) || getRefMaxHr(p));
+      const zones = computeHrZones(recs, refMax);
+      const zonesLine = `estremo=${zones.pcts.extreme},anaerobica=${zones.pcts.anaerobic},aerobica=${zones.pcts.aerobic},grassi=${zones.pcts.fatburn},riscaldamento=${zones.pcts.warmup}`;
       const lines = [
-        '# BICI_GHOST_CSV v3',
+        '# BICI_GHOST_CSV v5',
         `# Data: ${s.date || defaultRideName().replace(/^giro_/, '')}`,
+        `# Inizio_ISO: ${s.startIso || new Date(resolveStartMsFromSummary(s)).toISOString()}`,
         `# Tipo_Bici: ${bt}`,
         `# Assistenza_Ebike: ${assistStr}`,
+        `# Sesso_Profilo: ${normalizeSex(p.sex)}`,
+        `# FC_Max_Rif_bpm: ${refMax}`,
         `# Peso_Persona_kg: ${p.personWeightKg}`,
         `# Eta_Persona: ${p.age}`,
         `# Peso_Bici_kg: ${p.bikeWeightKg}`,
@@ -2249,19 +3075,57 @@
         `# Velocita_Max_kmh: ${(s.maxSpeedKmh || 0).toFixed(2)}`,
         `# Dislivello_Pos_m: ${(s.elevM || 0).toFixed(1)}`,
         `# Perdita_Quota_m: ${(s.elevLossM || 0).toFixed(1)}`,
-        `# Pendenza_Media_Salita_%: ${(s.avgSlope || 0).toFixed(2)}`,
-        `# Pendenza_Max_%: ${(s.maxSlope || 0).toFixed(2)}`,
+        `# Pendenza_Media_Salita_%: ${fmtSlopeInt(s.avgSlope)}`,
+        `# Pendenza_Max_%: ${fmtSlopeInt(s.maxSlope)}`,
         `# Calorie_kcal: ${(s.calories || 0).toFixed(1)}`,
-        'secondi,lat,lon,altitudine,velocita_kmh,pendenza,distanza_m,calorie_kcal'
+        `# Quota_Calorie_FC_%: ${Math.round(s.hrCalPct || 0)}`,
+        `# FC_Media_bpm: ${Math.round(s.avgHr || 0)}`,
+        `# FC_Max_bpm: ${Math.round(s.maxHr || 0)}`,
+        `# Fasi_FC_%: ${zonesLine}`,
+        'secondi,lat,lon,altitudine,velocita_kmh,pendenza,distanza_m,calorie_kcal,fc_bpm'
       ];
       for (const r of recs) {
-        lines.push(`${r.s},${r.lat.toFixed(6)},${r.lon.toFixed(6)},${r.alt.toFixed(1)},${r.spd.toFixed(1)},${r.slp.toFixed(2)},${r.dist.toFixed(1)},${(r.kcal || 0).toFixed(1)}`);
+        const hrNum = r.hr && r.hr > 0 ? Math.round(r.hr) : 0;
+        lines.push(`${r.s},${r.lat.toFixed(6)},${r.lon.toFixed(6)},${r.alt.toFixed(1)},${r.spd.toFixed(1)},${fmtSlopeInt(r.slp)},${r.dist.toFixed(1)},${(r.kcal || 0).toFixed(1)},${hrNum}`);
       }
       return lines.join('\n');
     }
 
-    function downloadCSV(fileName, csvText) {
-      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    function buildGPX(summaryOverride, recsOverride, trackName) {
+      const s = summaryOverride || currentSummaryObj();
+      const recs = recsOverride || records;
+      const baseMs = resolveStartMsFromSummary(s);
+      const startIso = new Date(baseMs).toISOString();
+      const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
+      const lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<gpx version="1.1" creator="Bici Ghost v9" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '  <metadata>',
+        `    <name>${nameClean}</name>`,
+        `    <time>${startIso}</time>`,
+        '  </metadata>',
+        '  <trk>',
+        `    <name>${nameClean}</name>`,
+        '    <type>cycling</type>',
+        '    <trkseg>'
+      ];
+      for (const r of recs) {
+        if (!isFinite(r.lat) || !isFinite(r.lon)) continue;
+        const ptIso = new Date(baseMs + Math.max(0, Number(r.s) || 0) * 1000).toISOString();
+        const eleVal = isFinite(Number(r.alt)) ? Number(r.alt).toFixed(1) : '0.0';
+        const hrNum = r.hr && Number(r.hr) > 0 ? Math.round(Number(r.hr)) : 0;
+        if (hrNum > 0) {
+          lines.push(`      <trkpt lat="${r.lat.toFixed(6)}" lon="${r.lon.toFixed(6)}"><ele>${eleVal}</ele><time>${ptIso}</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>${hrNum}</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>`);
+        } else {
+          lines.push(`      <trkpt lat="${r.lat.toFixed(6)}" lon="${r.lon.toFixed(6)}"><ele>${eleVal}</ele><time>${ptIso}</time></trkpt>`);
+        }
+      }
+      lines.push('    </trkseg>', '  </trk>', '</gpx>');
+      return lines.join('\n');
+    }
+
+    function downloadFile(fileName, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -2270,6 +3134,14 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadCSV(fileName, csvText) {
+      downloadFile(fileName, csvText, 'text/csv;charset=utf-8;');
+    }
+
+    function downloadGPX(fileName, gpxText) {
+      downloadFile(fileName, gpxText, 'application/gpx+xml;charset=utf-8;');
     }
 
     function parseRideCSV(text) {
@@ -2296,8 +3168,14 @@
         if (isNaN(s) || isNaN(lat) || isNaN(lon)) continue;
 
         const alt = parseFloat(c[3]) || 0;
-        let spd = 0, slp = 0, dist = NaN, kcal = NaN;
-        if (c.length >= 8) {
+        let spd = 0, slp = 0, dist = NaN, kcal = NaN, hr = 0;
+        if (c.length >= 9) {
+          spd = parseFloat(c[4]) || 0;
+          slp = parseFloat(c[5]) || 0;
+          dist = parseFloat(c[6]);
+          kcal = parseFloat(c[7]);
+          hr = Math.round(parseFloat(c[8]) || 0);
+        } else if (c.length >= 8) {
           spd = parseFloat(c[4]) || 0;
           slp = parseFloat(c[5]) || 0;
           dist = parseFloat(c[6]);
@@ -2318,13 +3196,14 @@
         }
         if (isNaN(dist)) dist = cumDist;
 
-        parsed.push({ s, lat, lon, alt, spd, slp, dist, kcal: isNaN(kcal) ? null : kcal });
+        parsed.push({ s, lat, lon, alt, spd, slp, dist, kcal: isNaN(kcal) ? null : kcal, hr: hr >= 30 && hr <= 240 ? hr : 0 });
       }
 
       if (parsed.length < 2) return null;
 
       // Ricostruisci eventuali metadati mancanti (per CSV v1 o esterni)
       const rawBikeMeta = meta['Tipo_Bici'];
+      const parsedRefMax = normalizeMaxHrCustom(meta['FC_Max_Rif_bpm']);
       const rideProf = {
         bikeType: rawBikeMeta ? normalizeBikeType(rawBikeMeta) : profile.bikeType,
         assistLevel: meta['Assistenza_Ebike'] && meta['Assistenza_Ebike'] !== 'none'
@@ -2332,15 +3211,23 @@
           : profile.assistLevel,
         personWeightKg: Number(meta['Peso_Persona_kg']) || profile.personWeightKg,
         age: Number(meta['Eta_Persona']) || profile.age,
-        bikeWeightKg: Number(meta['Peso_Bici_kg']) || profile.bikeWeightKg
+        bikeWeightKg: Number(meta['Peso_Bici_kg']) || profile.bikeWeightKg,
+        sex: meta['Sesso_Profilo'] ? normalizeSex(meta['Sesso_Profilo']) : normalizeSex(profile.sex),
+        maxHrCustom: parsedRefMax > 0 ? parsedRefMax : normalizeMaxHrCustom(profile.maxHrCustom)
       };
 
       let maxSpdCalc = 0, maxSlpCalc = 0, elevGainCalc = 0, elevLossCalc = 0;
       let upAlt = 0, upDist = 0, kcalCum = 0;
+      let hrSumCalc = 0, hrCntCalc = 0, maxHrCalc = 0;
       for (let i = 0; i < parsed.length; i++) {
         const pt = parsed[i];
         if (pt.spd > maxSpdCalc && pt.spd <= 95) maxSpdCalc = pt.spd;
         if (pt.slp > maxSlpCalc) maxSlpCalc = pt.slp;
+        if (pt.hr > 0) {
+          hrSumCalc += pt.hr;
+          hrCntCalc++;
+          if (pt.hr > maxHrCalc) maxHrCalc = pt.hr;
+        }
         if (i > 0) {
           const prev = parsed[i - 1];
           const dt = Math.max(0, pt.s - prev.s);
@@ -2353,7 +3240,7 @@
             elevLossCalc += Math.abs(da);
           }
           if (pt.kcal === null) {
-            kcalCum += calcKcalDelta(dt || 1, pt.spd, pt.slp, rideProf);
+            kcalCum += calcKcalDelta(dt || 1, pt.spd, pt.slp, rideProf, pt.hr);
             pt.kcal = kcalCum;
           } else {
             kcalCum = pt.kcal;
@@ -2369,6 +3256,7 @@
 
       const summary = {
         date: meta['Data'] || '',
+        startIso: meta['Inizio_ISO'] || '',
         durSec,
         distM,
         avgSpeedKmh: Number(meta['Velocita_Media_kmh']) || getAvgSpeedKmh(distM, durSec),
@@ -2378,6 +3266,12 @@
         avgSlope: Number(meta['Pendenza_Media_Salita_%']) || (upDist > 0 ? (upAlt / upDist) * 100 : 0),
         maxSlope: Number(meta['Pendenza_Max_%']) || maxSlpCalc,
         calories: Number(meta['Calorie_kcal']) || kcalCum,
+        avgHr: Number(meta['FC_Media_bpm']) || (hrCntCalc > 0 ? Math.round(hrSumCalc / hrCntCalc) : 0),
+        maxHr: Number(meta['FC_Max_bpm']) || maxHrCalc,
+        maxHrRef: parsedRefMax > 0 ? parsedRefMax : getRefMaxHr(rideProf),
+        hrCalPct: meta['Quota_Calorie_FC_%'] !== undefined
+          ? Math.max(0, Math.min(100, Math.round(Number(meta['Quota_Calorie_FC_%']) || 0)))
+          : (parsed.length > 0 ? Math.round((hrCntCalc / parsed.length) * 100) : 0),
         profile: rideProf,
         points: parsed.length
       };
@@ -2482,6 +3376,11 @@
         if (idxItem.maxSpeedKmh !== undefined) s.maxSpeedKmh = idxItem.maxSpeedKmh;
         if (idxItem.elevLossM !== undefined) s.elevLossM = idxItem.elevLossM;
         if (idxItem.calories !== undefined) s.calories = idxItem.calories;
+        if (idxItem.avgHr !== undefined) s.avgHr = idxItem.avgHr;
+        if (idxItem.maxHr !== undefined) s.maxHr = idxItem.maxHr;
+        if (idxItem.maxHrRef !== undefined && idxItem.maxHrRef > 0) s.maxHrRef = idxItem.maxHrRef;
+        if (idxItem.hrCalPct !== undefined) s.hrCalPct = idxItem.hrCalPct;
+        if (idxItem.startIso) s.startIso = idxItem.startIso;
         if (idxItem.profile) s.profile = idxItem.profile;
       }
       return { kind: 'saved', summary: s, records: parsed.records, fileName: selectedSummaryKey, csv };
@@ -2498,17 +3397,21 @@
         sumKcal.innerHTML = `${Math.round(s.calories || 0)} <span class="unit">kcal</span>`;
         sumMaxSpd.innerHTML = `${(s.maxSpeedKmh || 0).toFixed(1)} <span class="unit">km/h</span>`;
         sumAvgSpd.innerHTML = `${(s.avgSpeedKmh || 0).toFixed(1)} <span class="unit">km/h</span>`;
-        sumMaxSlope.innerHTML = `${(s.maxSlope || 0).toFixed(1)} <span class="unit">%</span>`;
-        sumAvgSlope.innerHTML = `${(s.avgSlope || 0).toFixed(1)} <span class="unit">%</span>`;
+        sumMaxSlope.innerHTML = `${fmtSlopeInt(s.maxSlope)} <span class="unit">%</span>`;
+        sumAvgSlope.innerHTML = `${fmtSlopeInt(s.avgSlope)} <span class="unit">%</span>`;
         sumElevGain.innerHTML = `${Math.round(s.elevM || 0)} <span class="unit">m</span>`;
         sumElevLoss.innerHTML = `${Math.round(s.elevLossM || 0)} <span class="unit">m</span>`;
         sumMeta.textContent = data && data.kind === 'current' && records.length === 0
           ? 'Nessun dato ancora registrato: avvia un giro (o Demo) da Mappa.'
           : 'Dati insufficienti per disegnare il grafico.';
+        sumAvgHrCard.classList.remove('visible');
+        sumMaxHrCard.classList.remove('visible');
         sumBtnSave.disabled = records.length === 0 || data.kind !== 'current';
         sumBtnAction.disabled = true;
+        sumBtnGpx.disabled = true;
         currentChartRecords = [];
         drawSlopeChart();
+        renderZonesSummary([], getRefMaxHr(s && s.profile ? s.profile : profile));
         updateBandBreakdown([]);
         return;
       }
@@ -2520,35 +3423,69 @@
       sumKcal.innerHTML = `${Math.round(s.calories || 0)} <span class="unit">kcal</span>`;
       sumMaxSpd.innerHTML = `${(s.maxSpeedKmh || 0).toFixed(1)} <span class="unit">km/h</span>`;
       sumAvgSpd.innerHTML = `${(s.avgSpeedKmh || 0).toFixed(1)} <span class="unit">km/h</span>`;
-      sumMaxSlope.innerHTML = `${(s.maxSlope || 0).toFixed(1)} <span class="unit">%</span>`;
-      sumAvgSlope.innerHTML = `${(s.avgSlope || 0).toFixed(1)} <span class="unit">%</span>`;
+      sumMaxSlope.innerHTML = `${fmtSlopeInt(s.maxSlope)} <span class="unit">%</span>`;
+      sumAvgSlope.innerHTML = `${fmtSlopeInt(s.avgSlope)} <span class="unit">%</span>`;
       sumElevGain.innerHTML = `${Math.round(s.elevM || 0)} <span class="unit">m</span>`;
       sumElevLoss.innerHTML = `${Math.round(s.elevLossM || 0)} <span class="unit">m</span>`;
+      const showHr = (s.maxHr && s.maxHr > 0) || (s.avgHr && s.avgHr > 0);
+      sumAvgHrCard.classList.toggle('visible', !!showHr);
+      sumMaxHrCard.classList.toggle('visible', !!showHr);
+      if (showHr) {
+        sumAvgHr.innerHTML = `${s.avgHr > 0 ? Math.round(s.avgHr) : '--'} <span class="unit">bpm</span>`;
+        sumMaxHr.innerHTML = `${s.maxHr > 0 ? Math.round(s.maxHr) : '--'} <span class="unit">bpm</span>`;
+      }
 
       const dateTxt = s.date ? `${s.date.replace('_', ' ')} · ` : '';
-      sumMeta.textContent = `${dateTxt}${formatBikeLabel(p)} · ${p.personWeightKg} kg · ${p.age} anni · bici ${p.bikeWeightKg} kg`;
+      const calSrcTxt = (s.hrCalPct && s.hrCalPct >= 95)
+        ? ' · kcal da battito'
+        : (s.hrCalPct && s.hrCalPct > 0 ? ` · kcal miste (${s.hrCalPct}% FC)` : ' · kcal stima bici');
+      sumMeta.textContent = `${dateTxt}${formatBikeLabel(p)} · ${p.personWeightKg} kg · ${p.age} anni · bici ${p.bikeWeightKg} kg${calSrcTxt}`;
 
       if (data.kind === 'current') {
         sumBtnSave.disabled = records.length === 0;
         sumBtnSave.textContent = 'Salva Giro';
         sumBtnAction.disabled = records.length === 0;
-        sumBtnAction.textContent = 'Scarica CSV';
+        sumBtnAction.textContent = 'CSV';
+        sumBtnGpx.disabled = records.length === 0;
+        sumBtnGpx.textContent = 'GPX';
       } else if (data.kind === 'saved') {
         sumBtnSave.disabled = false;
         sumBtnSave.textContent = 'Carica Ghost';
         sumBtnAction.disabled = false;
-        sumBtnAction.textContent = 'Scarica CSV';
+        sumBtnAction.textContent = 'CSV';
+        sumBtnGpx.disabled = false;
+        sumBtnGpx.textContent = 'GPX';
       } else {
         sumBtnSave.disabled = true;
         sumBtnSave.textContent = 'Già Ghost';
         sumBtnAction.disabled = false;
-        sumBtnAction.textContent = 'Scarica CSV';
+        sumBtnAction.textContent = 'CSV';
+        sumBtnGpx.disabled = false;
+        sumBtnGpx.textContent = 'GPX';
       }
 
       currentChartRecords = data.records;
       chartTooltip.textContent = 'Tocca o trascina sul grafico per leggere i dettagli del tratto';
+      renderZonesSummary(currentChartRecords, s.maxHrRef || getRefMaxHr(p));
       updateBandBreakdown(currentChartRecords);
       drawSlopeChart();
+    }
+
+    function renderZonesSummary(recs, refMaxHrInput) {
+      const z = computeHrZones(recs, refMaxHrInput);
+      const keys = ['extreme', 'anaerobic', 'aerobic', 'fatburn', 'warmup'];
+      for (const k of keys) {
+        const el = zEls[k];
+        if (!el) continue;
+        el.bpm.textContent = z.ranges[k];
+        el.pct.textContent = `${z.pcts[k]}%`;
+        el.bar.style.width = `${z.pcts[k]}%`;
+      }
+      if (z.totalSec > 0) {
+        sumZonesMeta.textContent = `FC max di riferimento: ${z.refMaxHr} bpm · Tempo con battito: ${fmtTime(z.totalSec)} (totale 100%).`;
+      } else {
+        sumZonesMeta.textContent = `FC max di riferimento: ${z.refMaxHr} bpm · Nessun battito registrato in questo giro: collega il cardiofrequenzimetro Bluetooth per calcolare le fasi in %.`;
+      }
     }
 
     function updateBandBreakdown(recs) {
@@ -2748,7 +3685,8 @@
       currentChartHoverIdx = bestIdx;
       const r = currentChartRecords[bestIdx];
       const kcalTxt = r.kcal !== null && r.kcal !== undefined ? ` · ${Math.round(r.kcal)} kcal` : '';
-      chartTooltip.textContent = `${((r.dist || 0) / 1000).toFixed(2)} km · ${Math.round(r.alt || 0)} m · ${(r.slp || 0).toFixed(1)}% · ${(r.spd || 0).toFixed(1)} km/h${kcalTxt}`;
+      const hrTxt = r.hr && r.hr > 0 ? ` · ${Math.round(r.hr)} bpm` : '';
+      chartTooltip.textContent = `${((r.dist || 0) / 1000).toFixed(2)} km · ${Math.round(r.alt || 0)} m · ${fmtSlopeInt(r.slp)}% · ${(r.spd || 0).toFixed(1)} km/h${hrTxt}${kcalTxt}`;
       drawSlopeChart();
     }
 
@@ -2799,10 +3737,20 @@
     sumBtnAction.addEventListener('click', () => {
       const data = getSelectedRideData();
       if (!data || !data.records || data.records.length === 0) return;
-      const fn = data.fileName || (defaultRideName() + '.csv');
+      const fn = sanitizeName(data.fileName || defaultRideName());
       const csv = data.csv || buildCSV(data.summary, data.records);
       downloadCSV(fn, csv);
       setStatus(`CSV scaricato: ${fn}`);
+    });
+
+    sumBtnGpx.addEventListener('click', () => {
+      const data = getSelectedRideData();
+      if (!data || !data.records || data.records.length === 0) return;
+      const base = sanitizeBaseName(data.fileName || defaultRideName());
+      const fn = base + '.gpx';
+      const gpx = buildGPX(data.summary, data.records, base);
+      downloadGPX(fn, gpx);
+      setStatus(`GPX scaricato: ${fn}`);
     });
 
     // --- Modale Giri salvati / Ghost ---
@@ -2829,7 +3777,8 @@
           meta.className = 'ride-meta';
           const kcalStr = r.calories !== undefined ? ` · ${Math.round(r.calories)} kcal` : '';
           const lossStr = r.elevLossM !== undefined ? ` / -${Math.round(r.elevLossM)} m` : '';
-          meta.textContent = `${(r.distM / 1000).toFixed(2)} km · ${fmtTime(r.durSec)} · +${Math.round(r.elevM)} m${lossStr} · Max ${Number(r.maxSlope || 0).toFixed(1)}%${kcalStr}`;
+          const hrStr = r.avgHr && r.avgHr > 0 ? ` · ${Math.round(r.avgHr)} bpm` : '';
+          meta.textContent = `${(r.distM / 1000).toFixed(2)} km · ${fmtTime(r.durSec)} · +${Math.round(r.elevM)} m${lossStr} · Max ${fmtSlopeInt(r.maxSlope)}%${hrStr}${kcalStr}`;
 
           const btns = document.createElement('div');
           btns.className = 'ride-btns';
@@ -2851,17 +3800,6 @@
             ghostModal.classList.remove('open');
             selectedSummaryKey = r.name;
             switchTab('summary');
-          };
-
-          const bExp = document.createElement('button');
-          bExp.className = 'rb-exp';
-          bExp.type = 'button';
-          bExp.textContent = 'CSV';
-          bExp.onclick = () => {
-            const csv = getRideCsvFromStorage(r.name);
-            if (!csv) { setStatus('Giro non trovato'); return; }
-            downloadCSV(r.name, csv);
-            setStatus(`CSV scaricato: ${r.name}`);
           };
 
           const bDel = document.createElement('button');
@@ -2889,13 +3827,45 @@
             }
           };
 
+          const btnsExp = document.createElement('div');
+          btnsExp.className = 'ride-btns-exp';
+
+          const bExp = document.createElement('button');
+          bExp.className = 'rb-exp';
+          bExp.type = 'button';
+          bExp.textContent = 'Esporta CSV';
+          bExp.onclick = () => {
+            const csv = getRideCsvFromStorage(r.name);
+            if (!csv) { setStatus('Giro non trovato'); return; }
+            downloadCSV(r.name, csv);
+            setStatus(`CSV scaricato: ${r.name}`);
+          };
+
+          const bGpx = document.createElement('button');
+          bGpx.className = 'rb-gpx';
+          bGpx.type = 'button';
+          bGpx.textContent = 'Esporta GPX';
+          bGpx.onclick = () => {
+            const csv = getRideCsvFromStorage(r.name);
+            const parsed = parseRideCSV(csv);
+            if (!parsed) { setStatus('Giro non trovato'); return; }
+            const gpxName = sanitizeGpxName(r.name);
+            const sCopy = { ...parsed.summary };
+            if (r.startIso && !sCopy.startIso) sCopy.startIso = r.startIso;
+            const gpx = buildGPX(sCopy, parsed.records, gpxName);
+            downloadGPX(gpxName, gpx);
+            setStatus(`GPX scaricato: ${gpxName}`);
+          };
+
           btns.appendChild(bLoad);
           btns.appendChild(bChart);
-          btns.appendChild(bExp);
           btns.appendChild(bDel);
+          btnsExp.appendChild(bExp);
+          btnsExp.appendChild(bGpx);
           item.appendChild(title);
           item.appendChild(meta);
           item.appendChild(btns);
+          item.appendChild(btnsExp);
           rideListEl.appendChild(item);
         }
       }
@@ -2920,11 +3890,21 @@
       elevGainUphill = 0;
       distUphill = 0;
       totalCalories = 0;
+      hrSum = 0;
+      hrCount = 0;
+      maxHr = 0;
+      hrCalSec = 0;
+      totalCalSec = 0;
+      rideStartMs = Date.now();
       lastSavedName = null;
       smoothAlt = null;
+      altSmoothBuf = [];
       lastTrackPt = null;
-      lastSlopeRef = null;
       lastFixForSpeed = null;
+      slopeWinStartDist = 0;
+      slopeWinAlts = [];
+      slopeWinDists = [];
+      slopePrevWin = null;
       userPath = [];
       records = [];
       userLine.setLatLngs([]);
@@ -2946,6 +3926,7 @@
 
       if (!demoMode) startRealGPS();
       requestWakeLock();
+      ensureBackGuard();
       lastActivityTs = Date.now();
       schedulePowerSaver();
       setStatus('Registrazione attiva (1 punto/secondo)');
@@ -2963,8 +3944,12 @@
       } else if (state === 'paused') {
         state = 'recording';
         lastTrackPt = null;
-        lastSlopeRef = null;
         lastFixForSpeed = null;
+        altSmoothBuf = [];
+        slopeWinStartDist = totalDist;
+        slopeWinAlts = [];
+        slopeWinDists = [];
+        slopePrevWin = null;
         btnPause.textContent = 'PAUSA';
         setStatus('Registrazione ripresa');
       }
@@ -2975,6 +3960,7 @@
       if (timerId) { clearInterval(timerId); timerId = null; }
       releaseWakeLock();
       stopPowerSaverCycle();
+      if (!touchLocked) clearBackGuardFlag();
       btnStart.disabled = false;
       btnPause.disabled = true;
       btnPause.textContent = 'PAUSA';
@@ -3032,6 +4018,15 @@
       saveModal.classList.remove('open');
       downloadCSV(fileName, csv);
       setStatus(`CSV scaricato: ${fileName}`);
+    });
+
+    saveDownloadGpxBtn.addEventListener('click', () => {
+      const base = sanitizeBaseName(saveNameInput.value);
+      const fileName = base + '.gpx';
+      const gpx = buildGPX(currentSummaryObj(), records, base);
+      saveModal.classList.remove('open');
+      downloadGPX(fileName, gpx);
+      setStatus(`GPX scaricato: ${fileName}`);
     });
 
     saveConfirmBtn.addEventListener('click', () => {
@@ -3104,9 +4099,39 @@
       }, { passive: true, capture: true });
     });
 
-    // Inizializza stato profilo e risparmio batteria
+    // --- Eventi Cardio BLE, Blocco tocchi e Protezione chiusura ---
+    btnHrDash.addEventListener('click', toggleHrConnection);
+    btnHrProfile.addEventListener('click', toggleHrConnection);
+    btnLock.addEventListener('click', enterTouchLock);
+
+    unlockHoldBtn.addEventListener('pointerdown', startUnlockHold);
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(evtName => {
+      unlockHoldBtn.addEventListener(evtName, cancelUnlockHold);
+    });
+    unlockHoldBtn.addEventListener('contextmenu', ev => ev.preventDefault());
+
+    window.addEventListener('beforeunload', ev => {
+      if (shouldGuardExit()) {
+        ev.preventDefault();
+        ev.returnValue = '';
+      }
+    });
+
+    window.addEventListener('popstate', () => {
+      if (shouldGuardExit()) {
+        try { history.pushState({ biciGhostGuard: true }, '', location.href); } catch (_) {}
+        setStatus(touchLocked
+          ? 'Schermo bloccato: tieni premuto per sbloccare prima di uscire'
+          : 'Giro attivo o non salvato: premi STOP e salva prima di uscire');
+      } else {
+        clearBackGuardFlag();
+      }
+    });
+
+    // Inizializza stato profilo, cardio e risparmio batteria
     renderProfileForm();
     renderSaverSetting();
+    updateHrUI();
     if (profile.bikeType === 'ebike') {
       setStatus(`Pronto (${formatBikeLabel(profile)}). Premi START o Demo.`);
     }

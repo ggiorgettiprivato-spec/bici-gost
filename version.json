@@ -1,6 +1,12 @@
 {
-  "version": 6,
-  "label": "v6",
-  "date": "2026-12-23",
-  "notes": "Avviso nuova versione e aggiornamento automatico"
+  "version": 9,
+  "label": "v9",
+  "date": "2026-12-27",
+  "notes": "Avviso aggiornamenti con riepilogo novità, calorie da battito perfezionate, fasi cardio in % e manuale aggiornato",
+  "changes": [
+    "Riassunto delle modifiche mostrato direttamente nell'avviso di nuova versione",
+    "Calcolo calorie basato sul battito perfezionato (scelta Medio/Uomo/Donna, FC max opzionale e ricalcolo CSV da fc_bpm)",
+    "Riepilogo fasi cardio in %: Estremo, Resistenza anaerobica, Resistenza aerobica, Combustione dei grassi, Riscaldamento",
+    "Manuale Istruzioni aggiornato con cronologia versioni"
+  ]
 }
