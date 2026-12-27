@@ -925,6 +925,18 @@
     </div>
 
     <div class="panel-box">
+      <h2 class="panel-title">Filtro pendenza da mappa (live)</h2>
+      <div class="saver-row">
+        <div class="saver-row-text">
+          <span class="saver-row-title">Smorza sbalzi GPS in tempo reale</span>
+          <span class="saver-row-sub">Quando sei online usa la quota del terreno (Copernicus DEM 90 m via Open-Meteo) per attenuare i picchi verticali anomali del GPS.</span>
+        </div>
+        <button id="demFilterToggleBtn" class="switch-btn on" type="button" aria-pressed="true">ON</button>
+      </div>
+      <div class="field-note" id="demStatusNote">Attivo: in attesa di registrazione GPS online.</div>
+    </div>
+
+    <div class="panel-box">
       <h2 class="panel-title">Cardiofrequenzimetro (Bluetooth BLE)</h2>
       <div class="hr-status-box">
         <div class="saver-row-text">
@@ -1141,7 +1153,8 @@
       <h2 class="panel-title">Mappa, schermo e installazione</h2>
       <ul class="guide-list">
         <li><strong>Segui posizione:</strong> se sposti la mappa col dito, l'inseguimento si ferma; premi <span class="guide-chip blue">Segui</span> in basso a destra per tornare centrato su di te.</li>
-        <li><strong>Connessione e offline:</strong> l'app si apre anche senza rete dopo la prima visita; i tasselli stradali di OpenStreetMap richiedono invece connessione dati per caricarsi.</li>
+        <li><strong>Connessione e offline:</strong> l'app si apre anche senza rete dopo la prima visita; i tasselli stradali di OpenStreetMap e il filtro live delle quote (Open-Meteo / Copernicus DEM GLO-90) richiedono connessione dati.</li>
+        <li><strong>Filtro pendenza da mappa (live):</strong> attivo di default (disattivabile in <span class="guide-chip">Profilo</span>). Mentre registri online interroga ogni ~30 m la quota del terreno (risoluzione 90 m, <em>Open-Meteo Elevation API — Copernicus DEM</em>), calibra automaticamente la differenza rispetto alla quota GPS del telefono e <strong>smorza solo gli sbalzi anomali</strong> (tolleranza libera ±5 m sul punto e ±5% sulla tratta da 30 m), senza appiattire le salite brevi reali. Offline passa da solo al solo GPS.</li>
         <li><strong>Schermo acceso e risparmio batteria:</strong> durante la registrazione l'app prova a mantenere attivo lo schermo (Wake Lock). Dopo <strong>5 minuti senza tocchi</strong> passa a uno <strong>schermo nero</strong> con soli velocità, pendenza e distanza in bianco grande (utile soprattutto su schermi OLED/AMOLED e riducendo i ridisegni della mappa). Tocca un punto qualsiasi per riattivare la schermata normale per altri 5 minuti. Puoi disattivarlo o provarlo subito in <span class="guide-chip">Profilo</span>.</li>
         <li><strong>Cardio Bluetooth (BLE):</strong> tocca <span class="guide-chip">❤️ Connetti Cardio</span> su Mappa o Profilo (Android/PC con Chrome o Edge e fascia BLE standard <code>0x180D</code>). Con cardio attivo, i BPM entrano nelle calorie, nelle 5 fasi cardio in %, nel CSV v5 e nel GPX.</li>
         <li><strong>Esportazione GPX e CSV:</strong> da <em>Salva Giro</em>, <em>Riepilogo</em> o <em>Giri / Ghost</em> puoi esportare sia in CSV sia in GPX 1.1 (compatibile con Strava, Komoot e Garmin).</li>
@@ -1165,7 +1178,7 @@
       <h2 class="panel-title">Domande frequenti e problemi</h2>
       <details class="guide-faq">
         <summary>Il GPS non trova il segnale o dà valori strani</summary>
-        <p>Spostati all'aperto lontano da palazzi alti o gallerie e controlla che il permesso <strong>Posizione</strong> sia attivo per Chrome/Bici Ghost. L'app raccoglie tutte le letture GPS disponibili, ignora errori orizzontali oltre ±40 m (o verticali oltre ±40 m se segnalati dal telefono) e calcola la pendenza <strong>ogni 30 m</strong> con <strong>media troncata</strong> (scartando i valori più alti e più bassi), mostrandola senza decimali.</p>
+        <p>Spostati all'aperto lontano da palazzi alti o gallerie e controlla che il permesso <strong>Posizione</strong> sia attivo per Chrome/Bici Ghost. L'app raccoglie tutte le letture GPS disponibili, ignora errori orizzontali oltre ±40 m (o verticali oltre ±40 m se segnalati dal telefono), smorza eventuali sbalzi verticali tramite il <strong>filtro live da mappa</strong> quando sei online (Open-Meteo / Copernicus DEM GLO-90, attivabile in <span class="guide-chip">Profilo</span>) e calcola la pendenza <strong>ogni 30 m</strong> con <strong>media troncata</strong> senza decimali.</p>
       </details>
       <details class="guide-faq">
         <summary>Perché la modalità Demo fa muovere la bici su salite finte?</summary>
@@ -1200,13 +1213,14 @@
       <h2 class="panel-title">Cronologia modifiche</h2>
       <div class="guide-changelog">
         <div class="cl-item">
-          <strong>v10</strong> — Aggiornamento attuale:
+          <strong>v11</strong> — Aggiornamento attuale:
           <ul>
-            <li>Nuova sezione nel manuale con l'elenco delle fasce e dei sensori cardio Bluetooth BLE compatibili e non compatibili (<code>0x180D</code>).</li>
-            <li>Nuova FAQ sulla gestione delle telefonate (vivavoce/auricolare e limiti delle web app).</li>
-            <li>Cronologia modifiche e numero versione aggiornati a v10.</li>
+            <li>Aggiunto <strong>filtro live quota da mappa</strong> (Open-Meteo / Copernicus DEM GLO-90) che calibra l'offset GPS e smorza solo gli sbalzi anomali di pendenza quando sei online (fallback automatico offline).</li>
+            <li>Nuovo interruttore ON/OFF e stato live in <strong>Profilo → Filtro pendenza da mappa (live)</strong>.</li>
+            <li>Service worker aggiornato per non mettere in cache le chiamate altimetriche e manuale Istruzioni aggiornato alla v11.</li>
           </ul>
         </div>
+        <div class="cl-item"><strong>v10:</strong> Sezione fasce cardio BLE compatibili nel manuale e FAQ sulle telefonate durante la registrazione.</div>
         <div class="cl-item"><strong>v9:</strong> Riepilogo modifiche nell'avviso aggiornamento, calorie da battito perfezionate (Medio/Uomo/Donna, FC max opzionale, ricalcolo CSV da <code>fc_bpm</code>), 5 fasi cardio in % e manuale aggiornato.</div>
         <div class="cl-item"><strong>v8:</strong> Pulsante Connetti Cardio (BLE <code>0x180D</code>), esportazione GPX 1.1 con BPM, blocco tocchi anti-errore e protezione uscita/Indietro.</div>
         <div class="cl-item"><strong>v7:</strong> Pendenza calcolata ogni 30 m reali, media troncata multi-lettura, filtro su errore verticale e valori senza decimali.</div>
@@ -1214,7 +1228,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v10 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v11 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1300,8 +1314,8 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 10;
-    const APP_VERSION_LABEL = 'v10';
+    const APP_VERSION = 11;
+    const APP_VERSION_LABEL = 'v11';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
@@ -1675,6 +1689,7 @@
     const STORAGE_INDEX_KEY = 'bici_ghost_index_v1';
     const PROFILE_KEY = 'bici_ghost_profile_v1';
     const SAVER_KEY = 'bici_ghost_saver_v1';
+    const DEM_FILTER_KEY = 'bici_ghost_dem_filter_v1';
     const SAVER_TIMEOUT_MS = 5 * 60 * 1000; // 5 minuti di inattività
 
     const ASSIST_LEVELS = {
@@ -1779,6 +1794,19 @@
 
     function saveSaverPref(enabled) {
       try { localStorage.setItem(SAVER_KEY, enabled ? '1' : '0'); } catch (_) {}
+    }
+
+    function loadDemFilterPref() {
+      try {
+        const raw = localStorage.getItem(DEM_FILTER_KEY);
+        return raw === null ? true : raw === '1';
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function saveDemFilterPref(enabled) {
+      try { localStorage.setItem(DEM_FILTER_KEY, enabled ? '1' : '0'); } catch (_) {}
     }
 
     let profile = loadProfile();
@@ -1962,6 +1990,16 @@
     // --- Configurazione e helper pendenza (ogni 30 m, media troncata, interi) ---
     const SLOPE_STEP_M = 30;
     const ALT_SMOOTH_WIN = 7;
+    const DEM_FETCH_STEP_M = 30;
+    const DEM_FETCH_MIN_MS = 3500;
+    const DEM_TIMEOUT_MS = 3500;
+    const DEM_REF_MAX_DIST_M = 120;
+    const DEM_OFFSET_MAX_DIST_M = 45;
+    const DEM_CACHE_MAX = 200;
+    const DEM_FIX_TOL_M = 5.0;
+    const DEM_FIX_DAMP = 0.20;
+    const DEM_GRADE_TOL_PCT = 5.0;
+    const DEM_GRADE_DAMP = 0.20;
 
     function fmtSlopeInt(val) {
       const n = Math.round(Number(val) || 0);
@@ -2045,6 +2083,15 @@
     // Stato schermo nero risparmio batteria
     let saverEnabled = loadSaverPref();
     let saverActive = false;
+
+    // Stato filtro live quota da mappa (Open-Meteo / Copernicus DEM GLO-90)
+    let demFilterEnabled = loadDemFilterPref();
+    let demRef = null;            // { lat, lon, alt, dist, ts }
+    let demOffsetBuf = [];
+    let demOffset = null;
+    let demFetchInFlight = false;
+    let demLastFetchTs = 0;
+    const demCache = new Map();
     let saverTimerId = null;
     let lastActivityTs = Date.now();
     let mapNeedsSync = false;
@@ -2181,6 +2228,8 @@
     const profFormulaNote = document.getElementById('profFormulaNote');
     const saverToggleBtn = document.getElementById('saverToggleBtn');
     const btnTestSaver = document.getElementById('btnTestSaver');
+    const demFilterToggleBtn = document.getElementById('demFilterToggleBtn');
+    const demStatusNote = document.getElementById('demStatusNote');
     const powerSaverOverlay = document.getElementById('powerSaverOverlay');
     const psSpeed = document.getElementById('psSpeed');
     const psSlope = document.getElementById('psSlope');
@@ -2718,6 +2767,146 @@
       saverToggleBtn.setAttribute('aria-pressed', saverEnabled ? 'true' : 'false');
     }
 
+    function updateDemStatusText(customMsg) {
+      if (!demStatusNote) return;
+      if (!demFilterEnabled) {
+        demStatusNote.textContent = 'Disattivato: usa solo la quota GPS del telefono.';
+        return;
+      }
+      if (customMsg) {
+        demStatusNote.textContent = customMsg;
+        return;
+      }
+      if (demoMode) {
+        demStatusNote.textContent = 'In pausa durante modalità Demo (dati simulati).';
+        return;
+      }
+      if (navigator.onLine === false) {
+        demStatusNote.textContent = 'Offline: uso solo quota GPS finché non torna la rete.';
+        return;
+      }
+      if (demRef !== null && demOffset !== null) {
+        const sign = demOffset >= 0 ? '+' : '';
+        demStatusNote.textContent = `Attivo: mappa ${Math.round(demRef.alt)} m · offset GPS ${sign}${Math.round(demOffset)} m.`;
+      } else if (demRef !== null) {
+        demStatusNote.textContent = `Mappa ${Math.round(demRef.alt)} m ricevuta · calibrazione offset...`;
+      } else if (state === 'recording') {
+        demStatusNote.textContent = 'Attivo: acquisizione quota mappa in corso...';
+      } else {
+        demStatusNote.textContent = 'Attivo: in attesa di registrazione GPS online.';
+      }
+    }
+
+    function renderDemFilterSetting() {
+      if (!demFilterToggleBtn) return;
+      demFilterToggleBtn.classList.toggle('on', demFilterEnabled);
+      demFilterToggleBtn.textContent = demFilterEnabled ? 'ON' : 'OFF';
+      demFilterToggleBtn.setAttribute('aria-pressed', demFilterEnabled ? 'true' : 'false');
+      updateDemStatusText();
+    }
+
+    function demCacheKey(lat, lon) {
+      return `${lat.toFixed(4)},${lon.toFixed(4)}`;
+    }
+
+    function updateDemOffset(rawAlt, refLat, refLon, refAlt) {
+      if (!isFinite(rawAlt) || !isFinite(refAlt)) return;
+      if (distMeters(refLat, refLon, currentFix ? currentFix.lat : refLat, currentFix ? currentFix.lon : refLon) > DEM_OFFSET_MAX_DIST_M) return;
+      const rawDiff = rawAlt - refAlt;
+      if (Math.abs(rawDiff) > 150) return;
+      if (demOffset === null || demOffsetBuf.length < 3 || Math.abs(rawDiff - demOffset) <= 12) {
+        demOffsetBuf.push(rawDiff);
+        if (demOffsetBuf.length > 15) demOffsetBuf.shift();
+        demOffset = trimmedMean(demOffsetBuf);
+      }
+    }
+
+    function applyDemRef(lat, lon, demAlt, trackDist, rawAlt) {
+      demRef = { lat, lon, alt: demAlt, dist: trackDist, ts: Date.now() };
+      if (isFinite(rawAlt)) {
+        const rawDiff = rawAlt - demAlt;
+        if (Math.abs(rawDiff) <= 150 && (demOffset === null || demOffsetBuf.length < 3 || Math.abs(rawDiff - demOffset) <= 12)) {
+          demOffsetBuf.push(rawDiff);
+          if (demOffsetBuf.length > 15) demOffsetBuf.shift();
+          demOffset = trimmedMean(demOffsetBuf);
+        }
+      }
+      updateDemStatusText();
+    }
+
+    function maybeFetchDemElevation(lat, lon, rawAlt, trackDist) {
+      if (!demFilterEnabled || demoMode || state !== 'recording') return;
+      if (navigator.onLine === false) {
+        updateDemStatusText('Offline: uso solo quota GPS finché non torna la rete.');
+        return;
+      }
+      if (demRef !== null) {
+        const moved = distMeters(demRef.lat, demRef.lon, lat, lon);
+        if (moved < DEM_FETCH_STEP_M) return;
+      }
+
+      const key = demCacheKey(lat, lon);
+      if (demCache.has(key)) {
+        applyDemRef(lat, lon, demCache.get(key), trackDist, rawAlt);
+        return;
+      }
+
+      const now = Date.now();
+      if (demFetchInFlight || (now - demLastFetchTs) < DEM_FETCH_MIN_MS) return;
+
+      demFetchInFlight = true;
+      demLastFetchTs = now;
+
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), DEM_TIMEOUT_MS) : null;
+      const url = `https://api.open-meteo.com/v1/elevation?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}`;
+
+      fetch(url, controller ? { signal: controller.signal, cache: 'no-store' } : { cache: 'no-store' })
+        .then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then(data => {
+          const ele = data && Array.isArray(data.elevation) ? Number(data.elevation[0]) : NaN;
+          if (!isFinite(ele) || ele < -500 || ele > 9000) return;
+          if (demCache.size >= DEM_CACHE_MAX) {
+            const firstKey = demCache.keys().next().value;
+            if (firstKey !== undefined) demCache.delete(firstKey);
+          }
+          demCache.set(key, ele);
+          if (state === 'recording' && demFilterEnabled && !demoMode) {
+            applyDemRef(lat, lon, ele, trackDist, rawAlt);
+          }
+        })
+        .catch(() => {
+          if (demRef === null) {
+            updateDemStatusText('Rete lenta o API non raggiungibile: uso solo GPS.');
+          }
+        })
+        .finally(() => {
+          if (timeoutId !== null) clearTimeout(timeoutId);
+          demFetchInFlight = false;
+        });
+    }
+
+    function dampenAltWithDem(rawAlt, lat, lon) {
+      if (!demFilterEnabled || demoMode || !demRef || demOffset === null) return rawAlt;
+      if (distMeters(demRef.lat, demRef.lon, lat, lon) > DEM_REF_MAX_DIST_M) return rawAlt;
+      const expected = demRef.alt + demOffset;
+      const diff = rawAlt - expected;
+      if (Math.abs(diff) <= DEM_FIX_TOL_M) return rawAlt;
+      const sign = diff >= 0 ? 1 : -1;
+      return expected + sign * (DEM_FIX_TOL_M + (Math.abs(diff) - DEM_FIX_TOL_M) * DEM_FIX_DAMP);
+    }
+
+    function dampenGradeWithDem(rawGrade, demGrade) {
+      const diff = rawGrade - demGrade;
+      if (Math.abs(diff) <= DEM_GRADE_TOL_PCT) return rawGrade;
+      const sign = diff >= 0 ? 1 : -1;
+      const damped = demGrade + sign * (DEM_GRADE_TOL_PCT + (Math.abs(diff) - DEM_GRADE_TOL_PCT) * DEM_GRADE_DAMP);
+      return Math.max(-35, Math.min(35, damped));
+    }
+
     function updateUI() {
       if (saverActive) {
         updatePowerSaverValues();
@@ -2798,8 +2987,15 @@
       lastFixForSpeed = { lat, lon, ts: now };
 
       const altQualityOk = altVal !== null && (demoMode || altAccVal === null || altAccVal <= 40);
+      let altFiltered = altVal;
       if (altQualityOk) {
-        altSmoothBuf.push(altVal);
+        if (!demoMode && demFilterEnabled && state === 'recording') {
+          if (demRef !== null) {
+            updateDemOffset(altVal, demRef.lat, demRef.lon, demRef.alt);
+          }
+          altFiltered = dampenAltWithDem(altVal, lat, lon);
+        }
+        altSmoothBuf.push(altFiltered);
         if (altSmoothBuf.length > ALT_SMOOTH_WIN) altSmoothBuf.shift();
         smoothAlt = trimmedMean(altSmoothBuf);
       }
@@ -2848,9 +3044,14 @@
         }
       }
 
-      // Pendenza ogni 30 m di strada percorsa usando media troncata (scarta picchi alti e bassi)
+      // Richiedi quota terreno da mappa (throttled ~30 m / 3.5 s, solo se online e non Demo)
+      if (!demoMode && (accVal === null || accVal <= 40)) {
+        maybeFetchDemElevation(lat, lon, altQualityOk ? altVal : NaN, totalDist);
+      }
+
+      // Pendenza ogni 30 m di strada percorsa usando media troncata (con smorzamento live da mappa se disponibile)
       if (altQualityOk) {
-        slopeWinAlts.push(altVal);
+        slopeWinAlts.push(altFiltered);
         slopeWinDists.push(totalDist);
         const winSpan = totalDist - slopeWinStartDist;
         if (winSpan >= SLOPE_STEP_M && slopeWinAlts.length >= 1) {
@@ -2859,13 +3060,31 @@
           for (let i = 0; i < slopeWinDists.length; i++) distSum += slopeWinDists[i];
           const avgDist = distSum / slopeWinDists.length;
 
+          const freshDem = (!demoMode && demFilterEnabled && demRef &&
+            distMeters(demRef.lat, demRef.lon, lat, lon) <= 20)
+            ? { alt: demRef.alt, dist: demRef.dist }
+            : null;
+
           if (slopePrevWin === null) {
-            slopePrevWin = { alt: avgAlt, dist: avgDist };
+            slopePrevWin = { alt: avgAlt, dist: avgDist, dem: freshDem };
           } else {
             const dSlope = avgDist - slopePrevWin.dist;
             if (dSlope >= SLOPE_STEP_M * 0.5) {
-              const dAlt = avgAlt - slopePrevWin.alt;
-              const rawGrade = (dAlt / dSlope) * 100;
+              let dAlt = avgAlt - slopePrevWin.alt;
+              let rawGrade = (dAlt / dSlope) * 100;
+              if (freshDem && slopePrevWin.dem) {
+                const demDist = freshDem.dist - slopePrevWin.dem.dist;
+                if (demDist >= 25) {
+                  const demGrade = ((freshDem.alt - slopePrevWin.dem.alt) / demDist) * 100;
+                  if (isFinite(demGrade) && Math.abs(demGrade) <= 35) {
+                    const damped = dampenGradeWithDem(rawGrade, demGrade);
+                    if (damped !== rawGrade) {
+                      rawGrade = damped;
+                      dAlt = (rawGrade / 100) * dSlope;
+                    }
+                  }
+                }
+              }
               if (isFinite(rawGrade) && Math.abs(rawGrade) <= 35) {
                 currentSlope = fmtSlopeInt(rawGrade);
                 if (currentSlope > maxSlope) maxSlope = currentSlope;
@@ -2879,7 +3098,7 @@
                   elevLoss += Math.abs(dAlt);
                 }
               }
-              slopePrevWin = { alt: avgAlt, dist: avgDist };
+              slopePrevWin = { alt: avgAlt, dist: avgDist, dem: freshDem };
             }
           }
           slopeWinStartDist = totalDist;
@@ -3096,6 +3315,7 @@
         `# Quota_Calorie_FC_%: ${Math.round(s.hrCalPct || 0)}`,
         `# FC_Media_bpm: ${Math.round(s.avgHr || 0)}`,
         `# FC_Max_bpm: ${Math.round(s.maxHr || 0)}`,
+        `# Filtro_Quota_Mappa: ${demFilterEnabled ? 'on' : 'off'}`,
         `# Fasi_FC_%: ${zonesLine}`,
         'secondi,lat,lon,altitudine,velocita_kmh,pendenza,distanza_m,calorie_kcal,fc_bpm'
       ];
@@ -3114,7 +3334,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v10" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v11" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -3920,6 +4140,11 @@
       slopeWinAlts = [];
       slopeWinDists = [];
       slopePrevWin = null;
+      demRef = null;
+      demOffsetBuf = [];
+      demOffset = null;
+      demLastFetchTs = 0;
+      updateDemStatusText();
       userPath = [];
       records = [];
       userLine.setLatLngs([]);
@@ -3975,6 +4200,7 @@
       if (timerId) { clearInterval(timerId); timerId = null; }
       releaseWakeLock();
       stopPowerSaverCycle();
+      updateDemStatusText();
       if (!touchLocked) clearBackGuardFlag();
       btnStart.disabled = false;
       btnPause.disabled = true;
@@ -4144,8 +4370,21 @@
     });
 
     // Inizializza stato profilo, cardio e risparmio batteria
+    demFilterToggleBtn.addEventListener('click', () => {
+      demFilterEnabled = !demFilterEnabled;
+      saveDemFilterPref(demFilterEnabled);
+      renderDemFilterSetting();
+      setStatus(demFilterEnabled
+        ? 'Filtro pendenza da mappa (live) attivato'
+        : 'Filtro pendenza da mappa (live) disattivato');
+    });
+
+    window.addEventListener('online', () => updateDemStatusText());
+    window.addEventListener('offline', () => updateDemStatusText());
+
     renderProfileForm();
     renderSaverSetting();
+    renderDemFilterSetting();
     updateHrUI();
     if (profile.bikeType === 'ebike') {
       setStatus(`Pronto (${formatBikeLabel(profile)}). Premi START o Demo.`);

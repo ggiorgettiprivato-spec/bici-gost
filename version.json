@@ -1,11 +1,11 @@
 {
-  "version": 10,
-  "label": "v10",
+  "version": 11,
+  "label": "v11",
   "date": "2026-12-27",
-  "notes": "Manuale aggiornato con fasce cardio BLE compatibili e FAQ telefonate",
+  "notes": "Filtro live quota da mappa (Open-Meteo / Copernicus DEM) per smorzare gli sbalzi GPS",
   "changes": [
-    "Nuova sezione nel manuale: fasce e sensori cardio compatibili e non compatibili (Bluetooth BLE 0x180D)",
-    "Nuova FAQ su telefonate, vivavoce e auricolare durante la registrazione",
-    "Cronologia modifiche aggiornata alla versione v10"
+    "Nuovo filtro live quota da mappa (Open-Meteo / Copernicus DEM 90 m) che calibra l'offset GPS e smorza solo gli sbalzi anomali di pendenza",
+    "Interruttore ON/OFF e stato live in Profilo → Filtro pendenza da mappa (live), con fallback automatico offline",
+    "Service worker aggiornato (no cache su API quote) e manuale Istruzioni aggiornato alla v11"
   ]
 }
