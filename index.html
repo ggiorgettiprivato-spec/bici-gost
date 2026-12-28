@@ -865,8 +865,9 @@
     .wx-icon-marker {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       line-height: 1.05; text-align: center;
-      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.9));
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.95));
       pointer-events: none;
+      z-index: 650 !important;
     }
     .wx-ic-glyph { font-size: 19px; }
     .wx-ic-rain {
@@ -2630,7 +2631,10 @@
     // Stato Meteo 50 km (Open-Meteo Forecast API)
     let weatherEnabled = false;
     let weatherHourOffset = 0;
-    let weatherLayer = L.layerGroup().addTo(map);
+    const weatherPane = map.createPane('weatherPane');
+    weatherPane.style.zIndex = '650';
+    weatherPane.style.pointerEvents = 'none';
+    let weatherLayer = L.layerGroup([], { pane: 'weatherPane' }).addTo(map);
     let weatherDataCache = null;
     let weatherFetchInFlight = false;
     let weatherLastFetchTs = 0;
@@ -5571,11 +5575,13 @@
           ? `<span class="wx-ic-glyph">${icon}</span><span class="wx-ic-rain">${rainLabel}</span>`
           : `<span class="wx-ic-glyph">${icon}</span>`;
         const m = L.marker([item.lat, item.lon], {
+          pane: 'weatherPane',
+          zIndexOffset: 650,
           icon: L.divIcon({
             className: 'wx-icon-marker',
             html: htmlBadge,
-            iconSize: [52, 34],
-            iconAnchor: [26, 17]
+            iconSize: [56, 36],
+            iconAnchor: [28, 18]
           }),
           interactive: false
         });
@@ -5603,26 +5609,70 @@
         return;
       }
 
-      weatherFetchInFlight = true;
+            weatherFetchInFlight = true;
       weatherStatus.textContent = `Aggiornamento meteo (~${Math.round(spacingM / 1000)} km)...`;
+      const pickHourIdx = hourly => {
+        if (!hourly || !Array.isArray(hourly.time) || !hourly.time.length) return weatherHourOffset;
+        const nowMs = Date.now();
+        let bestIdx = 0;
+        let bestDiff = Infinity;
+        for (let i = 0; i < hourly.time.length; i++) {
+          const tMs = Date.parse(hourly.time[i]);
+          if (!isFinite(tMs)) continue;
+          const diff = Math.abs(tMs - nowMs);
+          if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+        }
+        return Math.min(hourly.time.length - 1, bestIdx + weatherHourOffset);
+      };
+      const fetchChunk = async ptsChunk => {
+        const lats = ptsChunk.map(p => p.lat.toFixed(3)).join(',');
+        const lons = ptsChunk.map(p => p.lon.toFixed(3)).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=weather_code,precipitation_probability,precipitation&past_hours=1&forecast_hours=5&timezone=auto`;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
+        try {
+          const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          const arr = Array.isArray(json) ? json : [json];
+          return arr.map((entry, idx) => {
+            const h = entry && entry.hourly ? entry.hourly : {};
+            const hIdx = pickHourIdx(h);
+            const codes = Array.isArray(h.weather_code) ? h.weather_code : [];
+            const probs = Array.isArray(h.precipitation_probability) ? h.precipitation_probability : [];
+            const precips = Array.isArray(h.precipitation) ? h.precipitation : [];
+            return {
+              lat: ptsChunk[idx] ? ptsChunk[idx].lat : entry.latitude,
+              lon: ptsChunk[idx] ? ptsChunk[idx].lon : entry.longitude,
+              code: codes[hIdx] !== undefined ? codes[hIdx] : (codes[0] !== undefined ? codes[0] : 0),
+              prob: probs[hIdx] !== undefined ? probs[hIdx] : 0,
+              precip: precips[hIdx] !== undefined ? precips[hIdx] : 0
+            };
+          });
+        } finally {
+          if (tid !== null) clearTimeout(tid);
+        }
+      };
       try {
         const { pts } = buildWeatherPointsForBounds(bounds, z);
-        const lats = pts.map(p => p.lat.toFixed(3)).join(',');
-        const lons = pts.map(p => p.lon.toFixed(3)).join(',');
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=weather_code,precipitation_probability,precipitation&forecast_hours=4&timezone=auto`;
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const tid = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
-        const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
-        if (tid !== null) clearTimeout(tid);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        const arr = Array.isArray(json) ? json : [json];
-        weatherDataCache = arr.map((entry, idx) => ({
-          lat: pts[idx] ? pts[idx].lat : entry.latitude,
-          lon: pts[idx] ? pts[idx].lon : entry.longitude,
-          codes: entry && entry.hourly && Array.isArray(entry.hourly.weather_code) ? entry.hourly.weather_code : [],
-          probs: entry && entry.hourly && Array.isArray(entry.hourly.precipitation_probability) ? entry.hourly.precipitation_probability : [],
-          precips: entry && entry.hourly && Array.isArray(entry.hourly.precipitation) ? entry.hourly.precipitation : []
+        const collected = [];
+        for (let i = 0; i < pts.length; i += 8) {
+          const chunk = pts.slice(i, i + 8);
+          try {
+            const part = await fetchChunk(chunk);
+            collected.push(...part);
+          } catch (_) {}
+        }
+        if (!collected.length) {
+          const fallback = await fetchChunk([{ lat: center.lat, lon: center.lon }]);
+          collected.push(...fallback);
+        }
+        weatherDataCache = collected.map(item => ({
+          lat: item.lat,
+          lon: item.lon,
+          codes: [item.code, item.code, item.code, item.code],
+          probs: [item.prob, item.prob, item.prob, item.prob],
+          precips: [item.precip, item.precip, item.precip, item.precip]
         }));
         weatherGridKey = gridKey;
         weatherLastFetchTs = now;
@@ -5660,7 +5710,7 @@
       btn.addEventListener('click', () => {
         weatherHourOffset = Number(btn.dataset.off) || 0;
         weatherOffsetBtns.forEach(b => b.classList.toggle('active', b === btn));
-        renderWeatherIcons();
+        fetchWeather50km(true);
       });
     });
 
