@@ -1,10 +1,10 @@
 {
-  "version": 17,
-  "label": "v17",
+  "version": 18,
+  "label": "v18",
   "date": "2026-12-28",
-  "notes": "Meteo griglia 15-90 km con indice pioggia (% e mm) e blocco semplificato BPM + batteria",
+  "notes": "Auto-riconnessione fascia cardio BLE (TICKR FIT) e fix lettura batteria",
   "changes": [
-    "Mappa meteo: griglia a passo 15 km fino a 90 km (15, 30, 45, 60, 75, 90 km) con indice di pioggia prevista (% e mm).",
-    "Schermata di blocco semplificata: mostra esclusivamente battiti (BPM) e batteria della fascia cardio (Bat %)."
+    "Salvataggio automatico della fascia cardio al primo abbinamento e tentativo di riconnessione automatica all'apertura (Chrome Android).",
+    "Filtro Bluetooth ottimizzato anche per Wahoo TICKR FIT e lettura batteria 0x180F migliorata."
   ]
 }

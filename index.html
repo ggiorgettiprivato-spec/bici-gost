@@ -1538,7 +1538,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v17 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v18 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1652,15 +1652,16 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 17;
-    const APP_VERSION_LABEL = 'v17';
+    const APP_VERSION = 18;
+    const APP_VERSION_LABEL = 'v18';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Mappa meteo: griglia a passo 15 km fino a 90 km (15/30/45/60/75/90 km) con icone precise e indice di pioggia prevista (% e mm).',
-      'Schermata di blocco semplificata: mostra solo battiti (BPM) e batteria della fascia cardio (Bat %).'
+      'Riconnessione automatica fascia cardio BLE (es. Wahoo TICKR FIT): salva il sensore al primo abbinamento e tenta di riconnettersi in automatico all'apertura.',
+      'Lettura batteria fascia cardio più affidabile (supporto 0x180F con fallback e aggiornamenti periodici).',
+      'Schermata di blocco: BPM e batteria sempre sincronizzati anche se il blocco viene attivato subito.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -2567,6 +2568,11 @@
     let lastFtpBeepMs = 0;
     let hrHistoryLive = [];
     let hrBatteryPct = null;
+    const HR_DEVICE_KEY = 'bici_ghost_hr_device_v1';
+    let hrSavedName = (function () {
+      try { return localStorage.getItem(HR_DEVICE_KEY) || ''; } catch (_) { return ''; }
+    })();
+    let hrAutoReconnectTried = false;
     let stopRecoveryBpm = null;
     let currentChartRecords = [];
     let currentChartHoverIdx = null;
@@ -3174,6 +3180,69 @@
       setStatus('Cardiofrequenzimetro disconnesso');
     }
 
+    async function connectToHrDevice(device) {
+      if (!device) return false;
+      if (hrDevice && hrDevice !== device) {
+        try { hrDevice.removeEventListener('gattserverdisconnected', onHrDisconnected); } catch (_) {}
+      }
+      hrDevice = device;
+      hrDevice.removeEventListener('gattserverdisconnected', onHrDisconnected);
+      hrDevice.addEventListener('gattserverdisconnected', onHrDisconnected);
+
+      const server = await hrDevice.gatt.connect();
+      const service = await server.getPrimaryService('heart_rate');
+      const ch = await service.getCharacteristic('heart_rate_measurement');
+      await ch.startNotifications();
+      ch.removeEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged);
+      ch.addEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged);
+
+      hrBatteryPct = null;
+      try {
+        const batSvc = await server.getPrimaryService('battery_service');
+        const batCh = await batSvc.getCharacteristic('battery_level');
+        const batVal = await batCh.readValue();
+        hrBatteryPct = batVal.getUint8(0);
+        try {
+          await batCh.startNotifications();
+          batCh.addEventListener('characteristicvaluechanged', ev => {
+            hrBatteryPct = ev.target.value.getUint8(0);
+            updateHrUI();
+            updateLockHrUI(false);
+          });
+        } catch (_) {}
+      } catch (_) {
+        hrBatteryPct = null;
+      }
+
+      hrCharacteristic = ch;
+      hrConnected = true;
+      currentHr = null;
+      lastHrTs = 0;
+      hrSavedName = hrDevice.name || hrSavedName || 'TICKR FIT';
+      try { localStorage.setItem(HR_DEVICE_KEY, hrSavedName); } catch (_) {}
+      updateHrUI();
+      updateLockHrUI(false);
+      setStatus(`Cardio connesso: ${hrSavedName}`);
+      return true;
+    }
+
+    async function tryAutoReconnectHr() {
+      if (hrConnected || hrAutoReconnectTried) return;
+      if (!window.isSecureContext || !navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return;
+      hrAutoReconnectTried = true;
+      try {
+        const devices = await navigator.bluetooth.getDevices();
+        if (!devices || !devices.length) return;
+        const target = devices.find(d => hrSavedName && d.name === hrSavedName)
+          || devices.find(d => d.name && /tickr|polar|wahoo|garmin|coospo|magene/i.test(d.name))
+          || devices[0];
+        if (!target) return;
+        await connectToHrDevice(target);
+      } catch (_) {
+        // Silenzioso: se il sensore è spento o il browser richiede un tap, l'utente può premere Connetti Cardio
+      }
+    }
+
     async function toggleHrConnection() {
       if (hrConnected && hrDevice) {
         try {
@@ -3196,42 +3265,10 @@
       try {
         setStatus('Ricerca sensore cardio BLE...');
         const device = await navigator.bluetooth.requestDevice({
-          filters: [{ services: ['heart_rate'] }],
-          optionalServices: ['battery_service']
+          filters: [{ services: ['heart_rate'] }, { namePrefix: 'TICKR' }],
+          optionalServices: ['battery_service', 'device_information']
         });
-        if (hrDevice) {
-          try { hrDevice.removeEventListener('gattserverdisconnected', onHrDisconnected); } catch (_) {}
-        }
-        hrDevice = device;
-        hrDevice.addEventListener('gattserverdisconnected', onHrDisconnected);
-
-        const server = await hrDevice.gatt.connect();
-        const service = await server.getPrimaryService('heart_rate');
-        const ch = await service.getCharacteristic('heart_rate_measurement');
-        await ch.startNotifications();
-        ch.addEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged);
-
-        try {
-          const batSvc = await server.getPrimaryService('battery_service');
-          const batCh = await batSvc.getCharacteristic('battery_level');
-          const batVal = await batCh.readValue();
-          hrBatteryPct = batVal.getUint8(0);
-          batCh.startNotifications().then(() => {
-            batCh.addEventListener('characteristicvaluechanged', ev => {
-              hrBatteryPct = ev.target.value.getUint8(0);
-              updateHrUI();
-              updateLockHrUI(false);
-            });
-          }).catch(() => {});
-        } catch (_) {
-          hrBatteryPct = null;
-        }
-        hrCharacteristic = ch;
-        hrConnected = true;
-        currentHr = null;
-        lastHrTs = 0;
-        updateHrUI();
-        setStatus(`Cardio connesso: ${hrDevice.name || 'sensore BLE'}`);
+        await connectToHrDevice(device);
       } catch (err) {
         const msg = err && err.name === 'NotFoundError'
           ? 'Selezione cardio annullata'
@@ -4126,7 +4163,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v17" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v18" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5527,6 +5564,7 @@
     initBatteryMonitor();
     renderDemFilterSetting();
     updateHrUI();
+    setTimeout(() => { tryAutoReconnectHr(); }, 800);
     if (profile.bikeType === 'ebike') {
       setStatus(`Pronto (${formatBikeLabel(profile)}). Premi START o Demo.`);
     }
