@@ -869,13 +869,15 @@
       pointer-events: none;
       z-index: 650 !important;
     }
-    .wx-ic-glyph { font-size: 19px; }
-    .wx-ic-rain {
-      font-size: 9px; font-weight: 800; color: #f8fafc;
-      background: rgba(2, 6, 23, 0.78);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: 999px; padding: 1px 4px; margin-top: 1px;
+    .wx-ic-glyph { font-size: 18px; }
+    .wx-ic-pill {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 9.5px; font-weight: 800; color: #f8fafc;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.75);
+      border-radius: 999px; padding: 1px 5px; margin-top: 1px;
       white-space: nowrap;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.65);
     }
 
     /* Pannello Riproduzione (Replay) percorso salvato */
@@ -5571,28 +5573,33 @@
         const code = (item.codes || [])[weatherHourOffset];
         const icon = weatherCodeToIcon(code);
         if (!icon) continue;
+        const temp = (item.temps || [])[weatherHourOffset];
         const prob = Number((item.probs || [])[weatherHourOffset] || 0);
         const mm = Number((item.precips || [])[weatherHourOffset] || 0);
-        const rainLabel = (mm > 0.05)
-          ? `${Math.round(prob)}% · ${mm.toFixed(1)}mm`
-          : (prob >= 10 ? `${Math.round(prob)}%` : '');
-        const htmlBadge = rainLabel
-          ? `<span class="wx-ic-glyph">${icon}</span><span class="wx-ic-rain">${rainLabel}</span>`
-          : `<span class="wx-ic-glyph">${icon}</span>`;
+        const tempTxt = (temp !== undefined && temp !== null && isFinite(Number(temp)))
+          ? `${Math.round(Number(temp))}°`
+          : '--°';
+        const rainTxt = mm > 0.05
+          ? `💧${Math.round(prob)}%·${mm.toFixed(1)}`
+          : (prob >= 10 ? `💧${Math.round(prob)}%` : '💧0%');
+        const htmlBadge =
+          `<span class="wx-ic-glyph">${icon}</span>` +
+          `<span class="wx-ic-pill">${tempTxt} ${rainTxt}</span>`;
         const m = L.marker([item.lat, item.lon], {
           pane: 'weatherPane',
           zIndexOffset: 650,
           icon: L.divIcon({
             className: 'wx-icon-marker',
             html: htmlBadge,
-            iconSize: [56, 36],
-            iconAnchor: [28, 18]
+            iconSize: [96, 40],
+            iconAnchor: [48, 20]
           }),
           interactive: false
         });
         weatherLayer.addLayer(m);
         shown++;
       }
+      if (!weatherLayer._map) weatherLayer.addTo(map);
       weatherStatus.textContent = shown > 0
         ? `Passo ~${spacingKm} km (zoom ${z}) · ${lbl} (${shown} icone)`
         : 'No collegamento';
@@ -5631,7 +5638,7 @@
       };
 
       const fetchSingle = async pt => {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${pt.lat.toFixed(4)}&longitude=${pt.lon.toFixed(4)}&current=weather_code,precipitation&hourly=weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${pt.lat.toFixed(4)}&longitude=${pt.lon.toFixed(4)}&current=temperature_2m,weather_code,precipitation&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const tid = ctrl ? setTimeout(() => ctrl.abort(), 6500) : null;
         try {
@@ -5640,14 +5647,17 @@
           const data = await res.json();
           const h = data && data.hourly ? data.hourly : {};
           const hIdx = pickHourIdx(h);
+          const temps = Array.isArray(h.temperature_2m) ? h.temperature_2m : [];
           const codes = Array.isArray(h.weather_code) ? h.weather_code : [];
           const probs = Array.isArray(h.precipitation_probability) ? h.precipitation_probability : [];
           const precips = Array.isArray(h.precipitation) ? h.precipitation : [];
           let code = codes[hIdx];
+          let temp = temps[hIdx];
           let precip = precips[hIdx];
-          if (weatherHourOffset === 0 && (code === undefined || code === null) && data && data.current) {
-            code = data.current.weather_code;
-            precip = data.current.precipitation;
+          if (weatherHourOffset === 0 && data && data.current) {
+            if (code === undefined || code === null) code = data.current.weather_code;
+            if (temp === undefined || temp === null) temp = data.current.temperature_2m;
+            if (precip === undefined || precip === null) precip = data.current.precipitation;
           }
           if (code === undefined || code === null || !isFinite(Number(code))) {
             throw new Error('no code');
@@ -5655,6 +5665,7 @@
           return {
             lat: pt.lat,
             lon: pt.lon,
+            temp: temp !== undefined && temp !== null && isFinite(Number(temp)) ? Number(temp) : null,
             code: Number(code),
             prob: probs[hIdx] !== undefined && probs[hIdx] !== null ? Number(probs[hIdx]) : 0,
             precip: precip !== undefined && precip !== null ? Number(precip) : 0
@@ -5678,6 +5689,7 @@
         weatherDataCache = collected.map(item => ({
           lat: item.lat,
           lon: item.lon,
+          temps: [item.temp, item.temp, item.temp, item.temp],
           codes: [item.code, item.code, item.code, item.code],
           probs: [item.prob, item.prob, item.prob, item.prob],
           precips: [item.precip, item.precip, item.precip, item.precip]
