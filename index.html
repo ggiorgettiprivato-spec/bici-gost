@@ -701,6 +701,102 @@
     .rb-gpx { background: #0f766e; }
     .rb-del { background: #475569; }
     .rb-del.confirm { background: var(--red); }
+    .rb-replay { background: #0d9488; }
+
+    /* Bottone Meteo & Pannello tendenza 50 km */
+    #weatherBtn {
+      position: absolute; left: 10px; bottom: 12px; z-index: 500;
+      border: 1px solid rgba(148,163,184,0.45); border-radius: 10px;
+      padding: 7px 10px; background: rgba(15, 23, 42, 0.92); color: var(--text);
+      font-size: 12px; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,.45);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    #weatherBtn.active {
+      background: #0284c7; border-color: #38bdf8; color: #f0f9ff;
+    }
+    #weatherBar {
+      position: absolute; left: 10px; right: 10px; bottom: 52px; z-index: 500;
+      display: none; flex-direction: column; gap: 6px;
+      background: rgba(15, 23, 42, 0.93); border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 11px; padding: 8px 10px;
+      box-shadow: 0 4px 14px rgba(0,0,0,.5);
+    }
+    #weatherBar.open { display: flex; }
+    .wx-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 11px; color: #e2e8f0; font-weight: 700;
+    }
+    .wx-btns {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    }
+    .wx-btns button {
+      border: 1px solid #475569; background: var(--card); color: #cbd5e1;
+      border-radius: 7px; padding: 5px 4px; font-size: 11px; font-weight: 800;
+      cursor: pointer;
+    }
+    .wx-btns button.active {
+      background: #38bdf8; border-color: #38bdf8; color: #082f49;
+    }
+    .wx-icon-marker {
+      font-size: 22px; line-height: 1; text-align: center;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.85));
+      pointer-events: none;
+    }
+
+    /* Pannello Riproduzione (Replay) percorso salvato */
+    #replayBar {
+      position: absolute; left: 10px; right: 10px; top: 10px; z-index: 520;
+      display: none; flex-direction: column; gap: 6px;
+      background: rgba(15, 23, 42, 0.94); border: 1px solid #14b8a6;
+      border-radius: 12px; padding: 8px 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.55);
+    }
+    #replayBar.open { display: flex; }
+    .rpl-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 12px; font-weight: 800; color: #f0fdfa;
+    }
+    .rpl-head span {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .rpl-close {
+      border: 1px solid #475569; background: #0f172a; color: #e2e8f0;
+      border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 800;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .rpl-stats {
+      font-size: 11px; color: #cbd5e1; font-variant-numeric: tabular-nums;
+      display: flex; justify-content: space-between; gap: 6px;
+    }
+    #replayProgress {
+      width: 100%; accent-color: #14b8a6; margin: 0;
+    }
+    .rpl-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .rpl-play {
+      border: none; border-radius: 7px; padding: 6px 12px;
+      background: #14b8a6; color: #042f2e; font-size: 12px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .rpl-speeds {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex: 1;
+    }
+    .rpl-speeds button {
+      border: 1px solid #475569; background: var(--card); color: #cbd5e1;
+      border-radius: 6px; padding: 5px 2px; font-size: 11px; font-weight: 800;
+      cursor: pointer;
+    }
+    .rpl-speeds button.active {
+      background: #14b8a6; border-color: #14b8a6; color: #042f2e;
+    }
+    .ride-btns-4 {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    }
+    .ride-btns-4 button {
+      border: none; border-radius: 6px; padding: 7px 2px;
+      font-size: 11px; font-weight: 700; color: #fff; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -735,6 +831,41 @@
         <div id="ghostInfo" style="color:#cbd5e1">0 km/h · 0%</div>
         <button id="clearGhostBtn" class="btn-clear-ghost" type="button">Rimuovi Ghost</button>
       </div>
+      <div id="replayBar" aria-live="polite">
+        <div class="rpl-head">
+          <span id="replayTitle">Replay percorso</span>
+          <button id="replayCloseBtn" class="rpl-close" type="button">Chiudi</button>
+        </div>
+        <div class="rpl-stats">
+          <span id="replayStatsLeft">00:00 · 0.00 km</span>
+          <span id="replayStatsRight">0.0 km/h · 0%</span>
+        </div>
+        <input id="replayProgress" type="range" min="0" max="100" value="0" aria-label="Avanzamento riproduzione">
+        <div class="rpl-controls">
+          <button id="replayPlayBtn" class="rpl-play" type="button">⏸ Pausa</button>
+          <div class="rpl-speeds">
+            <button class="rpl-spd active" data-spd="2" type="button">2x</button>
+            <button class="rpl-spd" data-spd="6" type="button">6x</button>
+            <button class="rpl-spd" data-spd="12" type="button">12x</button>
+            <button class="rpl-spd" data-spd="30" type="button">30x</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="weatherBtn" type="button">☁️ Meteo</button>
+      <div id="weatherBar">
+        <div class="wx-top">
+          <span id="weatherStatus">Raggio 50 km (Open-Meteo)</span>
+          <button id="weatherRefreshBtn" class="rpl-close" type="button">Aggiorna</button>
+        </div>
+        <div class="wx-btns">
+          <button class="wx-off active" data-off="0" type="button">Ora</button>
+          <button class="wx-off" data-off="1" type="button">+1 h</button>
+          <button class="wx-off" data-off="2" type="button">+2 h</button>
+          <button class="wx-off" data-off="3" type="button">+3 h</button>
+        </div>
+      </div>
+
       <button id="followBtn" class="map-btn active" type="button">Segui</button>
     </div>
 
@@ -1153,6 +1284,8 @@
       <h2 class="panel-title">Mappa, schermo e installazione</h2>
       <ul class="guide-list">
         <li><strong>Segui posizione:</strong> se sposti la mappa col dito, l'inseguimento si ferma; premi <span class="guide-chip blue">Segui</span> in basso a destra per tornare centrato su di te.</li>
+        <li><strong>Meteo nel raggio di 50 km:</strong> premi <span class="guide-chip blue">☁️ Meteo</span> in basso a sinistra sulla Mappa per mostrare sulla cartografia solo icone essenziali (☁️ nuvola, 🌧️ pioggia, ⛈️ temporale, ❄️ neve) nel raggio di 50 km e la tendenza con i pulsanti <strong>Ora / +1 h / +2 h / +3 h</strong>.</li>
+        <li><strong>Riproduzione (Replay) dei giri salvati:</strong> apri <span class="guide-chip purple">Giri / Ghost</span> e premi <strong>Riproduci</strong> su un giro salvato per rivederlo dall'inizio sulla mappa scegliendo la velocità <strong>2x / 6x / 12x / 30x</strong>.</li>
         <li><strong>Connessione e offline:</strong> l'app si apre anche senza rete dopo la prima visita; i tasselli stradali di OpenStreetMap e il filtro live delle quote (Open-Meteo / Copernicus DEM GLO-90) richiedono connessione dati.</li>
         <li><strong>Filtro pendenza da mappa (live):</strong> attivo di default (disattivabile in <span class="guide-chip">Profilo</span>). Mentre registri online interroga ogni ~30 m la quota del terreno (risoluzione 90 m, <em>Open-Meteo Elevation API — Copernicus DEM</em>), calibra automaticamente la differenza rispetto alla quota GPS del telefono e <strong>smorza solo gli sbalzi anomali</strong> (tolleranza libera ±5 m sul punto e ±5% sulla tratta da 30 m), senza appiattire le salite brevi reali. Offline passa da solo al solo GPS.</li>
         <li><strong>Schermo acceso e risparmio batteria:</strong> durante la registrazione l'app prova a mantenere attivo lo schermo (Wake Lock). Dopo <strong>5 minuti senza tocchi</strong> passa a uno <strong>schermo nero</strong> con soli velocità, pendenza e distanza in bianco grande (utile soprattutto su schermi OLED/AMOLED e riducendo i ridisegni della mappa). Tocca un punto qualsiasi per riattivare la schermata normale per altri 5 minuti. Puoi disattivarlo o provarlo subito in <span class="guide-chip">Profilo</span>.</li>
@@ -1181,8 +1314,8 @@
         <p>Spostati all'aperto lontano da palazzi alti o gallerie e controlla che il permesso <strong>Posizione</strong> sia attivo per Chrome/Bici Ghost. L'app raccoglie tutte le letture GPS disponibili, ignora errori orizzontali oltre ±40 m (o verticali oltre ±40 m se segnalati dal telefono), smorza eventuali sbalzi verticali tramite il <strong>filtro live da mappa</strong> quando sei online (Open-Meteo / Copernicus DEM GLO-90, attivabile in <span class="guide-chip">Profilo</span>) e calcola la pendenza <strong>ogni 30 m</strong> con <strong>media troncata</strong> senza decimali.</p>
       </details>
       <details class="guide-faq">
-        <summary>Perché la modalità Demo fa muovere la bici su salite finte?</summary>
-        <p>La modalità <span class="guide-chip amber">Demo</span> genera un anello di test da 760 m che attraversa tutte e 4 le fasce di pendenza (azzurra, gialla, arancione, rossa) più la discesa. Ricordati di disattivarla prima di uscire in strada.</p>
+        <summary>Perché la modalità Demo fa muovere la bici su una strada vicina?</summary>
+        <p>La modalità <span class="guide-chip amber">Demo</span> prova a collegare automaticamente il tracciato a una <strong>strada reale vicina</strong> (tramite OSRM / OpenStreetMap quando sei online) così puoi vedere la prova direttamente sulla cartografia. Se sei offline o il servizio non risponde, usa un anello di test da ~760 m. Ricordati di disattivarla prima di uscire in strada.</p>
       </details>
       <details class="guide-faq">
         <summary>Come funzionano gli aggiornamenti dell'app?</summary>
@@ -1213,13 +1346,14 @@
       <h2 class="panel-title">Cronologia modifiche</h2>
       <div class="guide-changelog">
         <div class="cl-item">
-          <strong>v11</strong> — Aggiornamento attuale:
+          <strong>v12</strong> — Aggiornamento attuale:
           <ul>
-            <li>Aggiunto <strong>filtro live quota da mappa</strong> (Open-Meteo / Copernicus DEM GLO-90) che calibra l'offset GPS e smorza solo gli sbalzi anomali di pendenza quando sei online (fallback automatico offline).</li>
-            <li>Nuovo interruttore ON/OFF e stato live in <strong>Profilo → Filtro pendenza da mappa (live)</strong>.</li>
-            <li>Service worker aggiornato per non mettere in cache le chiamate altimetriche e manuale Istruzioni aggiornato alla v11.</li>
+            <li><strong>Demo su strada reale:</strong> quando attivi <span class="guide-chip amber">Demo</span> online, il tracciato si aggancia automaticamente a una strada vicina sulla mappa (OSRM / OpenStreetMap), con fallback all'anello classico se offline.</li>
+            <li><strong>Replay dei giri salvati:</strong> pulsante <strong>Riproduci</strong> dentro <span class="guide-chip purple">Giri / Ghost</span> per rivedere il percorso dall'inizio con velocità <strong>2x, 6x, 12x, 30x</strong> e barra di avanzamento.</li>
+            <li><strong>Meteo nel raggio di 50 km:</strong> pulsante <strong>☁️ Meteo</strong> sulla Mappa con icone essenziali (☁️ 🌧️ ⛈️ ❄️) e tendenza <strong>Ora / +1 h / +2 h / +3 h</strong> (Open-Meteo).</li>
           </ul>
         </div>
+        <div class="cl-item"><strong>v11:</strong> Filtro live quota da mappa (Open-Meteo / Copernicus DEM 90 m) in Profilo con fallback automatico offline.</div>
         <div class="cl-item"><strong>v10:</strong> Sezione fasce cardio BLE compatibili nel manuale e FAQ sulle telefonate durante la registrazione.</div>
         <div class="cl-item"><strong>v9:</strong> Riepilogo modifiche nell'avviso aggiornamento, calorie da battito perfezionate (Medio/Uomo/Donna, FC max opzionale, ricalcolo CSV da <code>fc_bpm</code>), 5 fasi cardio in % e manuale aggiornato.</div>
         <div class="cl-item"><strong>v8:</strong> Pulsante Connetti Cardio (BLE <code>0x180D</code>), esportazione GPX 1.1 con BPM, blocco tocchi anti-errore e protezione uscita/Indietro.</div>
@@ -1228,7 +1362,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v11 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v12 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1314,8 +1448,8 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 11;
-    const APP_VERSION_LABEL = 'v11';
+    const APP_VERSION = 12;
+    const APP_VERSION_LABEL = 'v12';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
@@ -2154,10 +2288,35 @@
     let currentChartHoverIdx = null;
     let chartBounds = null;
 
-    // Demo state (percorso ad anello ~760 m con salite 3% / 8.5% / 13.5% / 18.5% e discesa)
+    // Demo state (su strada reale vicina via OSRM quando online, fallback anello ~760 m)
     let demoDist = 0;
     let demoPrevPt = null;
     let demoBase = DEFAULT_COORDS.slice();
+    let demoRoadPts = null;      // array di { lat, lon, cumDist }
+    let demoRoadLen = 0;
+    let demoRoadLoading = false;
+    let demoRoadTriedKey = '';
+
+    // Stato Riproduzione (Replay) percorso salvato
+    let replayData = [];
+    let replayName = '';
+    let replayActive = false;
+    let replayPlaying = false;
+    let replaySpeed = 2;
+    let replayIdx = 0;
+    let replayFloatIdx = 0;
+    let replayTimerId = null;
+    let replayLine = null;
+    let replayMarker = null;
+
+    // Stato Meteo 50 km (Open-Meteo Forecast API)
+    let weatherEnabled = false;
+    let weatherHourOffset = 0;
+    let weatherLayer = L.layerGroup().addTo(map);
+    let weatherDataCache = null;
+    let weatherFetchInFlight = false;
+    let weatherLastFetchTs = 0;
+    let weatherLastCenter = null;
 
     // --- Elementi DOM ---
     const screenMap = document.getElementById('screenMap');
@@ -2199,6 +2358,19 @@
     const unlockHoldText = document.getElementById('unlockHoldText');
     const btnDemo = document.getElementById('demoBtn');
     const btnFollow = document.getElementById('followBtn');
+    const replayBar = document.getElementById('replayBar');
+    const replayTitle = document.getElementById('replayTitle');
+    const replayCloseBtn = document.getElementById('replayCloseBtn');
+    const replayStatsLeft = document.getElementById('replayStatsLeft');
+    const replayStatsRight = document.getElementById('replayStatsRight');
+    const replayProgress = document.getElementById('replayProgress');
+    const replayPlayBtn = document.getElementById('replayPlayBtn');
+    const replaySpeedBtns = Array.from(document.querySelectorAll('.rpl-spd'));
+    const weatherBtn = document.getElementById('weatherBtn');
+    const weatherBar = document.getElementById('weatherBar');
+    const weatherStatus = document.getElementById('weatherStatus');
+    const weatherRefreshBtn = document.getElementById('weatherRefreshBtn');
+    const weatherOffsetBtns = Array.from(document.querySelectorAll('.wx-off'));
     const clearGhostBtn = document.getElementById('clearGhostBtn');
     const fileInput = document.getElementById('fileInput');
 
@@ -3160,6 +3332,67 @@
       return 157.2 - (x - 540) * (57.2 / 220.0);                  // discesa (azzurra)
     }
 
+    async function loadDemoRoadNear(lat, lon) {
+      if (demoRoadLoading || navigator.onLine === false) return;
+      const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+      if (demoRoadTriedKey === key && demoRoadPts && demoRoadPts.length > 1) return;
+      demoRoadTriedKey = key;
+      demoRoadLoading = true;
+      try {
+        const dLat = 0.0024;
+        const dLon = 0.0032 / Math.max(0.3, Math.cos(lat * Math.PI / 180));
+        const p0 = `${lon.toFixed(5)},${lat.toFixed(5)}`;
+        const p1 = `${(lon + dLon).toFixed(5)},${(lat + dLat).toFixed(5)}`;
+        const p2 = `${(lon + dLon).toFixed(5)},${(lat - dLat * 0.6).toFixed(5)}`;
+        const url = `https://router.project-osrm.org/route/v1/cycling/${p0};${p1};${p2};${p0}?overview=full&geometries=geojson`;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+        const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+        if (tid !== null) clearTimeout(tid);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const coords = data && data.routes && data.routes[0] && data.routes[0].geometry && data.routes[0].geometry.coordinates;
+        if (!Array.isArray(coords) || coords.length < 4) throw new Error('no coords');
+        const pts = [];
+        let cum = 0;
+        for (let i = 0; i < coords.length; i++) {
+          const cLon = Number(coords[i][0]);
+          const cLat = Number(coords[i][1]);
+          if (i > 0) cum += distMeters(pts[i - 1].lat, pts[i - 1].lon, cLat, cLon);
+          pts.push({ lat: cLat, lon: cLon, cumDist: cum });
+        }
+        if (cum >= 150) {
+          demoRoadPts = pts;
+          demoRoadLen = cum;
+          if (demoMode && state === 'idle') {
+            hasCenteredOnce = true;
+            map.setView([pts[0].lat, pts[0].lon], 15);
+            userMarker.setLatLng([pts[0].lat, pts[0].lon]);
+            setStatus(`Demo pronta su strada reale (${Math.round(cum)} m). Premi START.`);
+          }
+        }
+      } catch (_) {
+        demoRoadPts = null;
+        demoRoadLen = 0;
+      } finally {
+        demoRoadLoading = false;
+      }
+    }
+
+    function interpDemoRoad(distM) {
+      const target = ((distM % demoRoadLen) + demoRoadLen) % demoRoadLen;
+      for (let i = 1; i < demoRoadPts.length; i++) {
+        if (demoRoadPts[i].cumDist >= target) {
+          const a = demoRoadPts[i - 1];
+          const b = demoRoadPts[i];
+          const seg = Math.max(0.01, b.cumDist - a.cumDist);
+          const t = (target - a.cumDist) / seg;
+          return { lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t };
+        }
+      }
+      return { lat: demoRoadPts[0].lat, lon: demoRoadPts[0].lon };
+    }
+
     function stepDemo() {
       const x = ((demoDist % 760) + 760) % 760;
       let baseSpd = 6.8;
@@ -3172,12 +3405,19 @@
       const stepD = baseSpd * factor;
       demoDist += stepD;
 
-      const rLoop = 760 / (2 * Math.PI);
-      const ang = demoDist / rLoop;
-      const mPerLat = 111320;
-      const mPerLon = 111320 * Math.cos(demoBase[0] * Math.PI / 180);
-      const lat = demoBase[0] + (rLoop * Math.sin(ang)) / mPerLat;
-      const lon = demoBase[1] + (rLoop * (1 - Math.cos(ang))) / mPerLon;
+      let lat, lon;
+      if (demoRoadPts && demoRoadLen > 100) {
+        const pt = interpDemoRoad(demoDist);
+        lat = pt.lat;
+        lon = pt.lon;
+      } else {
+        const rLoop = 760 / (2 * Math.PI);
+        const ang = demoDist / rLoop;
+        const mPerLat = 111320;
+        const mPerLon = 111320 * Math.cos(demoBase[0] * Math.PI / 180);
+        lat = demoBase[0] + (rLoop * Math.sin(ang)) / mPerLat;
+        lon = demoBase[1] + (rLoop * (1 - Math.cos(ang))) / mPerLon;
+      }
       const alt = demoAltFromDist(demoDist);
 
       let speedMs = stepD;
@@ -3334,7 +3574,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v11" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v12" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -4016,7 +4256,16 @@
           meta.textContent = `${(r.distM / 1000).toFixed(2)} km · ${fmtTime(r.durSec)} · +${Math.round(r.elevM)} m${lossStr} · Max ${fmtSlopeInt(r.maxSlope)}%${hrStr}${kcalStr}`;
 
           const btns = document.createElement('div');
-          btns.className = 'ride-btns';
+          btns.className = 'ride-btns-4';
+
+          const bReplay = document.createElement('button');
+          bReplay.className = 'rb-replay';
+          bReplay.type = 'button';
+          bReplay.textContent = 'Riproduci';
+          bReplay.onclick = () => {
+            const csv = getRideCsvFromStorage(r.name);
+            startReplayFromCsv(csv, r.name.replace(/\.csv$/i, ''));
+          };
 
           const bLoad = document.createElement('button');
           bLoad.className = 'rb-load';
@@ -4092,6 +4341,7 @@
             setStatus(`GPX scaricato: ${gpxName}`);
           };
 
+          btns.appendChild(bReplay);
           btns.appendChild(bLoad);
           btns.appendChild(bChart);
           btns.appendChild(bDel);
@@ -4220,7 +4470,9 @@
       if (demoMode) {
         stopRealGPS();
         setBadge('DEMO', 'warn');
-        setStatus('Demo attiva: premi START per simulare salite e discese');
+        const c = currentFix ? [currentFix.lat, currentFix.lon] : demoBase;
+        setStatus('Demo attiva: aggancio strada vicina in corso...');
+        loadDemoRoadNear(c[0], c[1]);
       } else {
         setBadge('GPS off', '');
         if (state === 'recording') startRealGPS();
@@ -4370,6 +4622,228 @@
     });
 
     // Inizializza stato profilo, cardio e risparmio batteria
+    // --- Riproduzione (Replay) percorso salvato (2x / 6x / 12x / 30x) ---
+    function stopReplay() {
+      if (replayTimerId !== null) {
+        clearInterval(replayTimerId);
+        replayTimerId = null;
+      }
+      replayActive = false;
+      replayPlaying = false;
+      replayBar.classList.remove('open');
+      if (replayLine) { map.removeLayer(replayLine); replayLine = null; }
+      if (replayMarker) { map.removeLayer(replayMarker); replayMarker = null; }
+    }
+
+    function updateReplayUI() {
+      if (!replayData.length) return;
+      const idx = Math.max(0, Math.min(replayData.length - 1, Math.floor(replayFloatIdx)));
+      const pt = replayData[idx];
+      replayIdx = idx;
+      if (replayMarker) replayMarker.setLatLng([pt.lat, pt.lon]);
+      replayProgress.value = String(idx);
+      replayStatsLeft.textContent = `${fmtTime(pt.s)} · ${(pt.dist / 1000).toFixed(2)} km`;
+      replayStatsRight.textContent = `${(pt.spd || 0).toFixed(1)} km/h · ${fmtSlopeInt(pt.slp)}%`;
+      replayPlayBtn.textContent = replayPlaying ? '⏸ Pausa' : '▶ Riprendi';
+    }
+
+    function startReplayLoop() {
+      if (replayTimerId !== null) clearInterval(replayTimerId);
+      replayTimerId = setInterval(() => {
+        if (!replayActive || !replayPlaying || replayData.length < 2) return;
+        // Step proporzionale alla velocità selezionata (tick ogni 100 ms = 0.1 s)
+        replayFloatIdx += replaySpeed * 0.1;
+        if (replayFloatIdx >= replayData.length - 1) {
+          replayFloatIdx = replayData.length - 1;
+          replayPlaying = false;
+          updateReplayUI();
+          return;
+        }
+        updateReplayUI();
+      }, 100);
+    }
+
+    function startReplayFromCsv(csvText, title) {
+      const parsed = parseRideCSV(csvText);
+      if (!parsed || !parsed.records || parsed.records.length < 2) {
+        setStatus('Giro non valido per la riproduzione');
+        return;
+      }
+      stopReplay();
+      ghostModal.classList.remove('open');
+      switchTab('map');
+
+      replayData = parsed.records;
+      replayName = title || 'Percorso salvato';
+      replayActive = true;
+      replayPlaying = true;
+      replayFloatIdx = 0;
+      replayIdx = 0;
+      replayTitle.textContent = `Replay: ${replayName}`;
+      replayProgress.max = String(replayData.length - 1);
+      replayProgress.value = '0';
+
+      const coords = replayData.map(p => [p.lat, p.lon]);
+      replayLine = L.polyline(coords, { color: '#14b8a6', weight: 5, opacity: 0.9 }).addTo(map);
+      replayMarker = L.marker(coords[0], { icon: userIcon, zIndexOffset: 260 }).addTo(map);
+      map.fitBounds(replayLine.getBounds(), { padding: [36, 36] });
+
+      replayBar.classList.add('open');
+      updateReplayUI();
+      startReplayLoop();
+      setStatus(`Riproduzione avviata: ${replayName} (${replaySpeed}x)`);
+    }
+
+    replayCloseBtn.addEventListener('click', () => {
+      stopReplay();
+      setStatus('Riproduzione chiusa');
+    });
+
+    replayPlayBtn.addEventListener('click', () => {
+      if (!replayActive) return;
+      if (!replayPlaying && replayFloatIdx >= replayData.length - 1) {
+        replayFloatIdx = 0;
+      }
+      replayPlaying = !replayPlaying;
+      updateReplayUI();
+    });
+
+    replayProgress.addEventListener('input', () => {
+      if (!replayActive) return;
+      replayFloatIdx = Math.max(0, Math.min(replayData.length - 1, Number(replayProgress.value) || 0));
+      updateReplayUI();
+    });
+
+    replaySpeedBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        replaySpeed = Number(btn.dataset.spd) || 2;
+        replaySpeedBtns.forEach(b => b.classList.toggle('active', b === btn));
+        if (replayActive) setStatus(`Velocità riproduzione: ${replaySpeed}x`);
+      });
+    });
+
+    // --- Meteo nel raggio di 50 km (Open-Meteo Forecast API) ---
+    function weatherCodeToIcon(code) {
+      const c = Number(code);
+      if (c >= 95) return '⛈️';
+      if ((c >= 71 && c <= 77) || c === 85 || c === 86) return '❄️';
+      if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return '🌧️';
+      if (c === 3 || c === 45 || c === 48) return '☁️';
+      if (c === 2) return '⛅';
+      return ''; // Sereno o quasi: nascosto per non sporcare la mappa
+    }
+
+    function buildWeatherPoints(centerLat, centerLon) {
+      const pts = [{ lat: centerLat, lon: centerLon }];
+      const mPerLat = 111320;
+      const mPerLon = 111320 * Math.max(0.25, Math.cos(centerLat * Math.PI / 180));
+      const rings = [
+        { r: 25000, count: 4, shift: 0 },
+        { r: 50000, count: 8, shift: Math.PI / 8 }
+      ];
+      for (const ring of rings) {
+        for (let i = 0; i < ring.count; i++) {
+          const ang = ring.shift + (2 * Math.PI * i) / ring.count;
+          pts.push({
+            lat: centerLat + (ring.r * Math.sin(ang)) / mPerLat,
+            lon: centerLon + (ring.r * Math.cos(ang)) / mPerLon
+          });
+        }
+      }
+      return pts;
+    }
+
+    function renderWeatherIcons() {
+      weatherLayer.clearLayers();
+      if (!weatherEnabled || !weatherDataCache || !weatherDataCache.length) return;
+      let shown = 0;
+      for (const item of weatherDataCache) {
+        const codes = item.codes || [];
+        const code = codes[weatherHourOffset];
+        const icon = weatherCodeToIcon(code);
+        if (!icon) continue;
+        const m = L.marker([item.lat, item.lon], {
+          icon: L.divIcon({
+            className: 'wx-icon-marker',
+            html: icon,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+          }),
+          interactive: false
+        });
+        weatherLayer.addLayer(m);
+        shown++;
+      }
+      const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
+      weatherStatus.textContent = shown > 0
+        ? `Raggio 50 km · ${lbl} (${shown} aree con fenomeni)`
+        : `Raggio 50 km · ${lbl}: prevalentemente sereno`;
+    }
+
+    async function fetchWeather50km(force) {
+      if (!weatherEnabled || weatherFetchInFlight) return;
+      if (navigator.onLine === false) {
+        weatherStatus.textContent = 'Offline: meteo non disponibile';
+        return;
+      }
+      const c = currentFix ? { lat: currentFix.lat, lon: currentFix.lon } : map.getCenter();
+      const now = Date.now();
+      if (!force && weatherLastFetchTs && (now - weatherLastFetchTs) < 15 * 60 * 1000 &&
+          weatherLastCenter && distMeters(weatherLastCenter.lat, weatherLastCenter.lon, c.lat, c.lon) < 8000) {
+        renderWeatherIcons();
+        return;
+      }
+
+      weatherFetchInFlight = true;
+      weatherStatus.textContent = 'Caricamento meteo 50 km...';
+      try {
+        const pts = buildWeatherPoints(c.lat, c.lon);
+        const lats = pts.map(p => p.lat.toFixed(3)).join(',');
+        const lons = pts.map(p => p.lon.toFixed(3)).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=weather_code&forecast_hours=4&timezone=auto`;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+        const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
+        if (tid !== null) clearTimeout(tid);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const arr = Array.isArray(json) ? json : [json];
+        weatherDataCache = arr.map((entry, idx) => ({
+          lat: pts[idx] ? pts[idx].lat : entry.latitude,
+          lon: pts[idx] ? pts[idx].lon : entry.longitude,
+          codes: entry && entry.hourly && Array.isArray(entry.hourly.weather_code) ? entry.hourly.weather_code : []
+        }));
+        weatherLastFetchTs = now;
+        weatherLastCenter = { lat: c.lat, lon: c.lon };
+        renderWeatherIcons();
+      } catch (_) {
+        weatherStatus.textContent = 'Meteo non raggiungibile ora';
+      } finally {
+        weatherFetchInFlight = false;
+      }
+    }
+
+    weatherBtn.addEventListener('click', () => {
+      weatherEnabled = !weatherEnabled;
+      weatherBtn.classList.toggle('active', weatherEnabled);
+      weatherBar.classList.toggle('open', weatherEnabled);
+      if (weatherEnabled) {
+        fetchWeather50km(false);
+      } else {
+        weatherLayer.clearLayers();
+      }
+    });
+
+    weatherRefreshBtn.addEventListener('click', () => fetchWeather50km(true));
+
+    weatherOffsetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        weatherHourOffset = Number(btn.dataset.off) || 0;
+        weatherOffsetBtns.forEach(b => b.classList.toggle('active', b === btn));
+        renderWeatherIcons();
+      });
+    });
+
     demFilterToggleBtn.addEventListener('click', () => {
       demFilterEnabled = !demFilterEnabled;
       saveDemFilterPref(demFilterEnabled);

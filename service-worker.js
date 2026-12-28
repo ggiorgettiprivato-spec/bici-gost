@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bici-ghost-v11';
+const CACHE_NAME = 'bici-ghost-v12';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,7 +40,7 @@ self.addEventListener('fetch', event => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
   // Per i tasselli mappa OpenStreetMap e Open-Meteo Elevation API usa sempre la rete
-  if (url.hostname.includes('tile.openstreetmap.org') || url.hostname.includes('api.open-meteo.com')) {
+  if (url.hostname.includes('tile.openstreetmap.org') || url.hostname.includes('api.open-meteo.com') || url.hostname.includes('router.project-osrm.org')) {
     return;
   }
 
