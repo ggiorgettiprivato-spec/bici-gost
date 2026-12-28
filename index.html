@@ -594,6 +594,12 @@
     .lock-hr-bpm {
       font-size: 20px; font-weight: 900; color: #fca5a5;
     }
+    .lock-hr-bat {
+      font-size: 12px; font-weight: 800; color: #86efac;
+      background: rgba(20, 83, 45, 0.55); border: 1px solid rgba(74, 222, 128, 0.45);
+      border-radius: 999px; padding: 2px 8px;
+      white-space: nowrap;
+    }
     .lock-hr-zone {
       font-size: 11.5px; font-weight: 800;
       padding: 3px 8px; border-radius: 999px;
@@ -1558,6 +1564,7 @@
     <div id="lockHrBox" class="lock-hr-box">
       <div class="lock-hr-top">
         <span class="lock-hr-bpm" id="lockHrBpm">❤️ -- bpm</span>
+        <span class="lock-hr-bat" id="lockHrBat">Bat --%</span>
         <span class="lock-hr-zone" id="lockHrZone">In attesa cardio</span>
       </div>
       <canvas id="lockHrCanvas"></canvas>
@@ -2522,6 +2529,7 @@
     })();
     let lastFtpBeepMs = 0;
     let hrHistoryLive = [];
+    let hrBatteryPct = null;
     let stopRecoveryBpm = null;
     let currentChartRecords = [];
     let currentChartHoverIdx = null;
@@ -3016,9 +3024,14 @@
       if (!touchLocked || !lockHrBpm || !lockHrZone) return;
       const liveBpm = getLiveHrBpm();
       lockHrBpm.textContent = liveBpm > 0 ? `❤️ ${liveBpm} bpm` : '❤️ -- bpm';
+      const batEl = document.getElementById('lockHrBat');
+      if (batEl) {
+        batEl.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
+      }
       lockHrZone.textContent = hrZoneLabel(liveBpm);
       if (lockHrBox) lockHrBox.classList.toggle('alert', !!isAlert);
       drawLockHrChart();
+      requestAnimationFrame(() => drawLockHrChart());
     }
 
     function estimateRiderPowerW(speedKmh, slopePct, p) {
@@ -3117,6 +3130,7 @@
     function onHrDisconnected() {
       hrConnected = false;
       currentHr = null;
+      hrBatteryPct = null;
       lastHrTs = 0;
       if (hrCharacteristic) {
         try { hrCharacteristic.removeEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged); } catch (_) {}
@@ -3148,7 +3162,8 @@
       try {
         setStatus('Ricerca sensore cardio BLE...');
         const device = await navigator.bluetooth.requestDevice({
-          filters: [{ services: ['heart_rate'] }]
+          filters: [{ services: ['heart_rate'] }],
+          optionalServices: ['battery_service']
         });
         if (hrDevice) {
           try { hrDevice.removeEventListener('gattserverdisconnected', onHrDisconnected); } catch (_) {}
@@ -3162,6 +3177,21 @@
         await ch.startNotifications();
         ch.addEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged);
 
+        try {
+          const batSvc = await server.getPrimaryService('battery_service');
+          const batCh = await batSvc.getCharacteristic('battery_level');
+          const batVal = await batCh.readValue();
+          hrBatteryPct = batVal.getUint8(0);
+          batCh.startNotifications().then(() => {
+            batCh.addEventListener('characteristicvaluechanged', ev => {
+              hrBatteryPct = ev.target.value.getUint8(0);
+              updateHrUI();
+              updateLockHrUI(false);
+            });
+          }).catch(() => {});
+        } catch (_) {
+          hrBatteryPct = null;
+        }
         hrCharacteristic = ch;
         hrConnected = true;
         currentHr = null;
@@ -4700,6 +4730,7 @@
     window.addEventListener('pointerup', () => { chartDragging = false; });
     window.addEventListener('resize', () => {
       if (activeTab === 'summary') drawSlopeChart();
+      if (touchLocked) drawLockHrChart();
     });
 
     chartModeAlt.addEventListener('click', () => {

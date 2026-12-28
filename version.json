@@ -2,11 +2,10 @@
   "version": 15,
   "label": "v15",
   "date": "2026-12-28",
-  "notes": "Blocco con cardio live, allarme beep FTP, grafico FC in Riepilogo e recupero cardiaco",
+  "notes": "v15 fix: grafico cardio e batteria fascia sulla schermata di blocco",
   "changes": [
-    "Schermata di blocco: zona cardio live, battito e grafico FC in tempo reale.",
-    "Allarme beep di 1 s al superamento della soglia FTP stimata (con soglia e toggle in Profilo).",
-    "Grafico FC nel Riepilogo (selezionabile o sovrapponibile con + FC).",
-    "Recupero cardiaco (calo BPM nel primo minuto dopo salita o STOP) e FTP stimato indicativo."
+    "Rimossa la v16 e ripristinata la v15.",
+    "Sistemata la schermata di blocco: ora il grafico del cardio si disegna correttamente anche appena si blocca lo schermo.",
+    "Aggiunta la percentuale batteria del cardiofrequenzimetro BLE (0x180F) sulla schermata di blocco."
   ]
 }
