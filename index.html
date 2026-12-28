@@ -555,9 +555,9 @@
     #touchLockOverlay {
       position: fixed; inset: 0; z-index: 1500;
       display: none; flex-direction: column;
-      justify-content: flex-end; align-items: center;
+      justify-content: space-between; align-items: center;
       padding: 20px 16px max(26px, env(safe-area-inset-bottom));
-      background: rgba(2, 6, 23, 0.14);
+      background: rgba(2, 6, 23, 0.62);
       touch-action: none;
       user-select: none; -webkit-user-select: none;
     }
@@ -571,18 +571,42 @@
       box-shadow: 0 2px 10px rgba(0,0,0,0.45);
       pointer-events: none;
     }
+    /* Sposta i tasti zoom Leaflet a destra sopra il bottone Segui */
+    #mapWrap .leaflet-top.leaflet-left {
+      top: auto;
+      left: auto;
+      right: 10px;
+      bottom: 62px;
+    }
+    #mapWrap .leaflet-control-zoom {
+      border: 1px solid rgba(148,163,184,0.45);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,.45);
+    }
+    #mapWrap .leaflet-control-zoom a {
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text);
+      border-bottom-color: rgba(148,163,184,0.28);
+    }
+
+    /* Riquadro cardio visibile SOLO dentro la schermata di blocco */
+    #touchLockOverlay:not(.active) .lock-hr-box {
+      display: none !important;
+    }
     .lock-hr-box {
-      position: absolute;
-      top: calc(max(12px, env(safe-area-inset-top)) + 44px);
-      left: 12px; right: 12px;
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      margin: 56px auto auto;
       z-index: 1510;
-      min-height: 122px;
-      background: rgba(15, 23, 42, 0.96);
-      border: 1.5px solid rgba(248, 113, 113, 0.85);
-      border-radius: 12px;
-      padding: 10px 12px;
+      min-height: 136px;
+      background: rgba(15, 23, 42, 0.97);
+      border: 1.5px solid rgba(248, 113, 113, 0.9);
+      border-radius: 14px;
+      padding: 12px;
       display: flex; flex-direction: column; gap: 8px;
-      box-shadow: 0 6px 22px rgba(0,0,0,0.65);
+      box-shadow: 0 8px 26px rgba(0,0,0,0.7);
       pointer-events: none;
     }
     .lock-hr-box.alert {
@@ -1479,7 +1503,15 @@
       <h2 class="panel-title">Cronologia modifiche</h2>
       <div class="guide-changelog">
         <div class="cl-item">
-          <strong>v15</strong> — Aggiornamento attuale:
+          <strong>v16</strong> — Aggiornamento attuale:
+          <ul>
+            <li><strong>Schermata di blocco:</strong> riquadro cardio (BPM, zona, batteria fascia e grafico FC) visibile esclusivamente quando il blocco è attivo.</li>
+            <li><strong>Mappa meteo:</strong> aggiunta icona sole (☀️) per cielo sereno/poco nuvoloso.</li>
+            <li><strong>Zoom mappa:</strong> controlli +/− spostati a destra sopra il pulsante <strong>Segui</strong>.</li>
+          </ul>
+        </div>
+        <div class="cl-item">
+          <strong>v15:</strong>
           <ul>
             <li><strong>Blocco con cardio live:</strong> battito, zona cardio e grafico FC in tempo reale sulla schermata di blocco.</li>
             <li><strong>Allarme soglia FTP:</strong> beep di 1 secondo quando la potenza stimata supera la soglia FTP impostata in Profilo.</li>
@@ -1499,7 +1531,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v15 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v16 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1617,17 +1649,16 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 15;
-    const APP_VERSION_LABEL = 'v15';
+    const APP_VERSION = 16;
+    const APP_VERSION_LABEL = 'v16';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Schermata di blocco: zona cardio live, battito e grafico FC in tempo reale.',
-      'Allarme beep di 1 s al superamento della soglia FTP stimata (con soglia e toggle in Profilo).',
-      'Grafico FC nel Riepilogo (selezionabile o sovrapponibile con + FC).',
-      'Recupero cardiaco (calo BPM nel primo minuto dopo salita o STOP) e FTP stimato indicativo.'
+      'Schermata di blocco: riquadro cardio (BPM, zona, batteria fascia e grafico FC) visibile solo quando il blocco è attivo.',
+      'Mappa meteo: aggiunta icona sole (☀️) per cielo sereno o poco nuvoloso.',
+      'Tasti zoom della mappa (+/−) spostati a destra sopra il pulsante Segui.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -2406,7 +2437,8 @@
 
     // --- Mappa Leaflet ---
     const DEFAULT_COORDS = [43.511, 13.345];
-    const map = L.map('map', { zoomControl: true }).setView(DEFAULT_COORDS, 15);
+    const map = L.map('map', { zoomControl: false }).setView(DEFAULT_COORDS, 15);
+    L.control.zoom({ position: 'topright' }).addTo(map);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap'
@@ -3025,7 +3057,8 @@
     function updateLockHrUI(isAlert) {
       if (!touchLocked || !lockHrBpm || !lockHrZone) return;
       const liveBpm = getLiveHrBpm();
-      lockHrBpm.textContent = liveBpm > 0 ? `❤️ ${liveBpm} bpm` : '❤️ -- bpm';
+      const shownBpm = liveBpm > 0 ? liveBpm : (hrHistoryLive.length ? hrHistoryLive[hrHistoryLive.length - 1] : 0);
+      lockHrBpm.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
       const batEl = document.getElementById('lockHrBat');
       if (batEl) {
         batEl.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
@@ -4094,7 +4127,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v15" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v16" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5352,7 +5385,8 @@
       if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return '🌧️';
       if (c === 3 || c === 45 || c === 48) return '☁️';
       if (c === 2) return '⛅';
-      return ''; // Sereno o quasi: nascosto per non sporcare la mappa
+      if (c === 0 || c === 1) return '☀️';
+      return '☀️';
     }
 
     function buildWeatherPoints(centerLat, centerLon) {
@@ -5399,7 +5433,7 @@
       const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
       weatherStatus.textContent = shown > 0
         ? `Raggio 100 km · ${lbl} (${shown} aree con fenomeni)`
-        : `Raggio 100 km · ${lbl}: prevalentemente sereno`;
+        : `Raggio 100 km · ${lbl}: sole`;
     }
 
     async function fetchWeather50km(force) {

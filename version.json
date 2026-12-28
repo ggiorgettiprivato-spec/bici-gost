@@ -1,11 +1,11 @@
 {
-  "version": 15,
-  "label": "v15",
+  "version": 16,
+  "label": "v16",
   "date": "2026-12-28",
-  "notes": "v15 fix: grafico cardio e batteria fascia sulla schermata di blocco",
+  "notes": "Cardio e batteria solo in blocco, icona sole meteo, zoom mappa a destra",
   "changes": [
-    "Rimossa la v16 e ripristinata la v15.",
-    "Sistemata la schermata di blocco: ora il grafico del cardio si disegna correttamente anche appena si blocca lo schermo.",
-    "Aggiunta la percentuale batteria del cardiofrequenzimetro BLE (0x180F) sulla schermata di blocco."
+    "Riquadro cardio (BPM, zona, batteria fascia e grafico FC) visibile esclusivamente sulla schermata di blocco.",
+    "Aggiunta icona sole (☀️) sulla mappa meteo.",
+    "Pulsanti zoom della mappa spostati a destra sopra Segui."
   ]
 }
