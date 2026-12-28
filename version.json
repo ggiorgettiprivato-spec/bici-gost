@@ -1,10 +1,11 @@
 {
-  "version": 18,
-  "label": "v18",
+  "version": 19,
+  "label": "v19",
   "date": "2026-12-28",
-  "notes": "Auto-riconnessione fascia cardio BLE (TICKR FIT) e fix lettura batteria",
+  "notes": "Fix errore JS blocco avvio v18, disattivata auto-riconnessione BLE all'avvio",
   "changes": [
-    "Salvataggio automatico della fascia cardio al primo abbinamento e tentativo di riconnessione automatica all'apertura (Chrome Android).",
-    "Filtro Bluetooth ottimizzato anche per Wahoo TICKR FIT e lettura batteria 0x180F migliorata."
+    "Corretto errore di sintassi JavaScript che bloccava l'avvio nella v18.",
+    "Rimossa la riconnessione automatica Bluetooth all'apertura per evitare freeze: usa il pulsante Connetti Cardio.",
+    "Mantenuti il filtro TICKR FIT, la batteria 0x180F, la griglia meteo 15-90 km e il blocco semplificato BPM + batteria."
   ]
 }

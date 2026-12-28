@@ -1538,7 +1538,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v18 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v19 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1652,16 +1652,16 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 18;
-    const APP_VERSION_LABEL = 'v18';
+    const APP_VERSION = 19;
+    const APP_VERSION_LABEL = 'v19';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Riconnessione automatica fascia cardio BLE (es. Wahoo TICKR FIT): salva il sensore al primo abbinamento e tenta di riconnettersi in automatico all'apertura.',
-      'Lettura batteria fascia cardio più affidabile (supporto 0x180F con fallback e aggiornamenti periodici).',
-      'Schermata di blocco: BPM e batteria sempre sincronizzati anche se il blocco viene attivato subito.'
+      'Corretto errore di sintassi JavaScript che bloccava l\'avvio nella v18.',
+      'Rimossa la riconnessione automatica Bluetooth all\'apertura per evitare freeze: usa il pulsante Connetti Cardio.',
+      'Mantenuti il filtro TICKR FIT, la batteria 0x180F, la griglia meteo 15-90 km e il blocco semplificato BPM + batteria.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -4163,7 +4163,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v18" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v19" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5564,7 +5564,7 @@
     initBatteryMonitor();
     renderDemFilterSetting();
     updateHrUI();
-    setTimeout(() => { tryAutoReconnectHr(); }, 800);
+    // Auto-riconnessione disattivata in v19 per evitare blocchi su Android/Chrome
     if (profile.bikeType === 'ebike') {
       setStatus(`Pronto (${formatBikeLabel(profile)}). Premi START o Demo.`);
     }
