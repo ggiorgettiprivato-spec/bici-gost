@@ -465,6 +465,21 @@
       color: #ffffff;
       line-height: 1.1;
     }
+    .ps-hr-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: clamp(16px, 4.4vw, 24px);
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
 
     /* Banner nuova versione / aggiornamento automatico */
     #updateBanner {
@@ -1538,7 +1553,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v19 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v20 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1576,6 +1591,11 @@
         <span class="ps-top-lbl">Batteria</span>
         <span class="ps-top-val" id="psBattery">--%</span>
       </div>
+    </div>
+    <div class="ps-hr-bar" id="psHrBar">
+      <span id="psHrBpm">❤️ -- bpm</span>
+      <span style="opacity:.45;">·</span>
+      <span id="psHrBat">Bat --%</span>
     </div>
     <div class="ps-metric">
       <div class="ps-label">Velocità</div>
@@ -1652,16 +1672,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 19;
-    const APP_VERSION_LABEL = 'v19';
+    const APP_VERSION = 20;
+    const APP_VERSION_LABEL = 'v20';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Corretto errore di sintassi JavaScript che bloccava l\'avvio nella v18.',
-      'Rimossa la riconnessione automatica Bluetooth all\'apertura per evitare freeze: usa il pulsante Connetti Cardio.',
-      'Mantenuti il filtro TICKR FIT, la batteria 0x180F, la griglia meteo 15-90 km e il blocco semplificato BPM + batteria.'
+      'Schermata nera: aggiunti battito cardiaco (BPM) e batteria della fascia cardio (Bat %) in tempo reale.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -2982,6 +3000,13 @@
         hrProfileBpm.textContent = '-- bpm';
         hrProfileBpm.classList.remove('live');
       }
+      if (saverActive) {
+        const psHrBpm = document.getElementById('psHrBpm');
+        const psHrBat = document.getElementById('psHrBat');
+        const shownBpm = liveBpm > 0 ? liveBpm : (hrHistoryLive.length ? hrHistoryLive[hrHistoryLive.length - 1] : 0);
+        if (psHrBpm) psHrBpm.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
+        if (psHrBat) psHrBat.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
+      }
     }
 
     function parseHrMeasurement(dataView) {
@@ -3413,6 +3438,12 @@
         if (batteryManager) batteryPctText = formatBatteryStatus(batteryManager);
         psBattery.textContent = batteryPctText;
       }
+      const psHrBpm = document.getElementById('psHrBpm');
+      const psHrBat = document.getElementById('psHrBat');
+      const liveBpm = getLiveHrBpm();
+      const shownBpm = liveBpm > 0 ? liveBpm : (hrHistoryLive.length ? hrHistoryLive[hrHistoryLive.length - 1] : 0);
+      if (psHrBpm) psHrBpm.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
+      if (psHrBat) psHrBat.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
       const spd = currentFix ? currentFix.speedKmh : 0;
       psSpeed.textContent = spd.toFixed(1);
       psSlope.textContent = `${fmtSlopeInt(currentSlope)}`;
@@ -4163,7 +4194,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v19" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v20" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,

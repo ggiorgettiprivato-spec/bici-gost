@@ -1,11 +1,9 @@
 {
-  "version": 19,
-  "label": "v19",
+  "version": 20,
+  "label": "v20",
   "date": "2026-12-28",
-  "notes": "Fix errore JS blocco avvio v18, disattivata auto-riconnessione BLE all'avvio",
+  "notes": "Battito cardiaco e batteria fascia cardio sulla schermata nera",
   "changes": [
-    "Corretto errore di sintassi JavaScript che bloccava l'avvio nella v18.",
-    "Rimossa la riconnessione automatica Bluetooth all'apertura per evitare freeze: usa il pulsante Connetti Cardio.",
-    "Mantenuti il filtro TICKR FIT, la batteria 0x180F, la griglia meteo 15-90 km e il blocco semplificato BPM + batteria."
+    "Schermata nera: aggiunti battito cardiaco (BPM) e batteria della fascia cardio (Bat %) in tempo reale."
   ]
 }
