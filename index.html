@@ -573,14 +573,16 @@
     }
     .lock-hr-box {
       position: absolute;
-      top: calc(max(12px, env(safe-area-inset-top)) + 40px);
+      top: calc(max(12px, env(safe-area-inset-top)) + 44px);
       left: 12px; right: 12px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(248, 113, 113, 0.65);
+      z-index: 1510;
+      min-height: 122px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1.5px solid rgba(248, 113, 113, 0.85);
       border-radius: 12px;
-      padding: 9px 11px;
-      display: flex; flex-direction: column; gap: 6px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.65);
       pointer-events: none;
     }
     .lock-hr-box.alert {
@@ -607,8 +609,9 @@
       border: 1px solid #475569;
     }
     #lockHrCanvas {
-      width: 100%; height: 68px; display: block;
-      border-radius: 7px; background: rgba(2, 6, 23, 0.78);
+      width: 100%; height: 74px; min-height: 74px; display: block;
+      border-radius: 7px; background: rgba(2, 6, 23, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
     }
     .chart-overlay-chk {
       display: inline-flex; align-items: center; gap: 4px;
@@ -2986,24 +2989,23 @@
 
     function drawLockHrChart() {
       if (!lockHrCanvas) return;
+      const boxRect = lockHrBox ? lockHrBox.getBoundingClientRect() : null;
+      const w = Math.max(220, (lockHrCanvas.clientWidth || (boxRect ? boxRect.width - 24 : 300)));
+      const h = Math.max(68, (lockHrCanvas.clientHeight || 74));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = lockHrCanvas.clientWidth || 300;
-      const h = lockHrCanvas.clientHeight || 68;
-      if (lockHrCanvas.width !== Math.round(w * dpr) || lockHrCanvas.height !== Math.round(h * dpr)) {
-        lockHrCanvas.width = Math.round(w * dpr);
-        lockHrCanvas.height = Math.round(h * dpr);
-      }
+      lockHrCanvas.width = Math.round(w * dpr);
+      lockHrCanvas.height = Math.round(h * dpr);
       const ctx = lockHrCanvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
       const vals = hrHistoryLive;
       if (!vals || vals.length < 2) {
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Grafico battito in tempo reale...', w / 2, h / 2);
+        ctx.fillText(hrConnected ? 'In attesa dei primi BPM...' : 'Connetti Cardio per il grafico live', w / 2, h / 2);
         return;
       }
       const minV = Math.max(40, Math.min(...vals) - 5);
@@ -3228,6 +3230,7 @@
       touchLocked = true;
       touchLockOverlay.classList.add('active');
       updateLockHrUI(false);
+      setTimeout(() => { if (touchLocked) updateLockHrUI(false); }, 180);
       btnLock.classList.add('locked');
       btnLock.textContent = '🔒 Bloccato';
       ensureBackGuard();
