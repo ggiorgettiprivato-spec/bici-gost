@@ -1008,7 +1008,7 @@
       <button id="weatherBtn" type="button">☁️ Meteo</button>
       <div id="weatherBar">
         <div class="wx-top">
-          <span id="weatherStatus">Raggio 90 km (passo 15 km)</span>
+          <span id="weatherStatus">Meteo adattivo allo zoom</span>
           <button id="weatherRefreshBtn" class="rpl-close" type="button">Aggiorna</button>
         </div>
         <div class="wx-btns">
@@ -5558,9 +5558,14 @@
 
     function renderWeatherIcons() {
       weatherLayer.clearLayers();
-      if (!weatherEnabled || !weatherDataCache || !weatherDataCache.length) return;
-      const z = map.getZoom();
-      const spacingKm = (getAdaptiveSpacingMeters(z) / 1000).toFixed(0);
+      if (!weatherEnabled) return;
+      const z = Number(map.getZoom()) || 14;
+      const spacingKm = Math.round(getAdaptiveSpacingMeters(z) / 1000);
+      const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
+      if (!weatherDataCache || !weatherDataCache.length) {
+        weatherStatus.textContent = `No collegamento · passo ~${spacingKm} km (zoom ${z})`;
+        return;
+      }
       let shown = 0;
       for (const item of weatherDataCache) {
         const code = (item.codes || [])[weatherHourOffset];
@@ -5588,22 +5593,23 @@
         weatherLayer.addLayer(m);
         shown++;
       }
-      const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
       weatherStatus.textContent = shown > 0
         ? `Passo ~${spacingKm} km (zoom ${z}) · ${lbl} (${shown} icone)`
-        : `Nessun dato meteo ricevuto per ${lbl}`;
+        : 'No collegamento';
     }
 
     async function fetchWeather50km(force) {
       if (!weatherEnabled || weatherFetchInFlight) return;
       if (navigator.onLine === false) {
-        weatherStatus.textContent = 'Offline: meteo non disponibile';
+        weatherStatus.textContent = 'No collegamento';
+        weatherLayer.clearLayers();
         return;
       }
-      const z = map.getZoom();
+      const z = Number(map.getZoom()) || 14;
       const bounds = map.getBounds();
       const center = bounds.getCenter();
       const spacingM = getAdaptiveSpacingMeters(z);
+      const spacingKm = Math.round(spacingM / 1000);
       const gridKey = `${spacingM}:${center.lat.toFixed(2)}:${center.lon.toFixed(2)}:${weatherHourOffset}`;
       const now = Date.now();
       if (!force && gridKey === weatherGridKey && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000 && weatherDataCache && weatherDataCache.length) {
@@ -5612,7 +5618,7 @@
       }
 
       weatherFetchInFlight = true;
-      weatherStatus.textContent = `Aggiornamento meteo (~${Math.round(spacingM / 1000)} km)...`;
+      weatherStatus.textContent = `Aggiornamento meteo (passo ~${spacingKm} km, zoom ${z})...`;
 
       const pickHourIdx = hourly => {
         if (!hourly || !Array.isArray(hourly.time) || !hourly.time.length) return 0;
@@ -5643,10 +5649,13 @@
             code = data.current.weather_code;
             precip = data.current.precipitation;
           }
+          if (code === undefined || code === null || !isFinite(Number(code))) {
+            throw new Error('no code');
+          }
           return {
             lat: pt.lat,
             lon: pt.lon,
-            code: code !== undefined && code !== null ? Number(code) : 0,
+            code: Number(code),
             prob: probs[hIdx] !== undefined && probs[hIdx] !== null ? Number(probs[hIdx]) : 0,
             precip: precip !== undefined && precip !== null ? Number(precip) : 0
           };
@@ -5664,7 +5673,7 @@
           if (r.status === 'fulfilled' && r.value) collected.push(r.value);
         }
         if (!collected.length) {
-          throw new Error('nessun punto valido');
+          throw new Error('No collegamento');
         }
         weatherDataCache = collected.map(item => ({
           lat: item.lat,
@@ -5677,9 +5686,10 @@
         weatherLastFetchTs = now;
         weatherLastCenter = { lat: center.lat, lon: center.lon };
         renderWeatherIcons();
-      } catch (err) {
-        const msg = err && err.message ? err.message : 'errore rete';
-        weatherStatus.textContent = `Meteo non disponibile (${msg})`;
+      } catch (_) {
+        weatherDataCache = null;
+        weatherLayer.clearLayers();
+        weatherStatus.textContent = 'No collegamento';
       } finally {
         weatherFetchInFlight = false;
       }
@@ -5687,10 +5697,13 @@
 
     map.on('moveend zoomend', () => {
       if (!weatherEnabled) return;
+      const z = Number(map.getZoom()) || 14;
+      const spacingKm = Math.round(getAdaptiveSpacingMeters(z) / 1000);
+      weatherStatus.textContent = `Passo ~${spacingKm} km (zoom ${z})...`;
       if (weatherMoveDebounce !== null) clearTimeout(weatherMoveDebounce);
       weatherMoveDebounce = setTimeout(() => {
-        fetchWeather50km(false);
-      }, 350);
+        fetchWeather50km(true);
+      }, 300);
     });
 
     weatherBtn.addEventListener('click', () => {
