@@ -480,6 +480,15 @@
       color: #ffffff;
       font-variant-numeric: tabular-nums;
     }
+    #psHrChart {
+      width: 100%;
+      max-width: 440px;
+      height: clamp(54px, 9vh, 84px);
+      display: block;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
 
     /* Banner nuova versione / aggiornamento automatico */
     #updateBanner {
@@ -1553,7 +1562,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v20 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v22 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1597,6 +1606,7 @@
       <span style="opacity:.45;">·</span>
       <span id="psHrBat">Bat --%</span>
     </div>
+    <canvas id="psHrChart" aria-label="Grafico battito cardiaco"></canvas>
     <div class="ps-metric">
       <div class="ps-label">Velocità</div>
       <div class="ps-value-wrap">
@@ -1672,14 +1682,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 20;
-    const APP_VERSION_LABEL = 'v20';
+    const APP_VERSION = 22;
+    const APP_VERSION_LABEL = 'v22';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Schermata nera: aggiunti battito cardiaco (BPM) e batteria della fascia cardio (Bat %) in tempo reale.'
+      'Meteo adattivo allo zoom: circa 15 icone sullo schermo con distanza dinamica da ~2 km fino a ~90 km.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -3006,6 +3016,7 @@
         const shownBpm = liveBpm > 0 ? liveBpm : (hrHistoryLive.length ? hrHistoryLive[hrHistoryLive.length - 1] : 0);
         if (psHrBpm) psHrBpm.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
         if (psHrBat) psHrBat.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
+        drawPowerSaverHrChart();
       }
     }
 
@@ -3431,6 +3442,43 @@
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
+    function drawPowerSaverHrChart() {
+      const c = document.getElementById('psHrChart');
+      if (!c) return;
+      const w = Math.max(200, c.clientWidth || 320);
+      const h = Math.max(48, c.clientHeight || 68);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const vals = hrHistoryLive;
+      if (!vals || vals.length < 2) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.font = '600 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(hrConnected ? 'In attesa dei primi BPM...' : 'Grafico FC (cardio non connesso)', w / 2, h / 2);
+        return;
+      }
+      const minV = Math.max(40, Math.min(...vals) - 5);
+      const maxV = Math.max(minV + 15, Math.max(...vals) + 5);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < vals.length; i++) {
+        const x = (i / (vals.length - 1)) * (w - 10) + 5;
+        const y = h - 7 - ((vals[i] - minV) / (maxV - minV)) * (h - 16);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
     function updatePowerSaverValues() {
       if (psClock) psClock.textContent = fmtClockNow();
       if (psTime) psTime.textContent = fmtTime(elapsedSec);
@@ -3444,6 +3492,7 @@
       const shownBpm = liveBpm > 0 ? liveBpm : (hrHistoryLive.length ? hrHistoryLive[hrHistoryLive.length - 1] : 0);
       if (psHrBpm) psHrBpm.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
       if (psHrBat) psHrBat.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
+      drawPowerSaverHrChart();
       const spd = currentFix ? currentFix.speedKmh : 0;
       psSpeed.textContent = spd.toFixed(1);
       psSlope.textContent = `${fmtSlopeInt(currentSlope)}`;
@@ -4194,7 +4243,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v20" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v22" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5456,33 +5505,58 @@
       return '☀️';
     }
 
-    function buildWeatherPoints(centerLat, centerLon) {
-      const pts = [{ lat: centerLat, lon: centerLon }];
+    let weatherGridKey = '';
+    let weatherMoveDebounce = null;
+
+    function getAdaptiveSpacingMeters(zoom) {
+      const z = Number(zoom) || 14;
+      if (z >= 15) return 2000;
+      if (z === 14) return 3000;
+      if (z === 13) return 5000;
+      if (z === 12) return 10000;
+      if (z === 11) return 20000;
+      if (z === 10) return 35000;
+      if (z === 9)  return 60000;
+      return 90000;
+    }
+
+    function buildWeatherPointsForBounds(bounds, zoom) {
+      const spacingM = getAdaptiveSpacingMeters(zoom);
+      const center = bounds.getCenter();
       const mPerLat = 111320;
-      const mPerLon = 111320 * Math.max(0.25, Math.cos(centerLat * Math.PI / 180));
-      const rings = [
-        { r: 15000, count: 4, shift: 0 },
-        { r: 30000, count: 6, shift: Math.PI / 6 },
-        { r: 45000, count: 6, shift: 0 },
-        { r: 60000, count: 8, shift: Math.PI / 8 },
-        { r: 75000, count: 8, shift: 0 },
-        { r: 90000, count: 8, shift: Math.PI / 8 }
-      ];
-      for (const ring of rings) {
-        for (let i = 0; i < ring.count; i++) {
-          const ang = ring.shift + (2 * Math.PI * i) / ring.count;
-          pts.push({
-            lat: centerLat + (ring.r * Math.sin(ang)) / mPerLat,
-            lon: centerLon + (ring.r * Math.cos(ang)) / mPerLon
-          });
+      const mPerLon = 111320 * Math.max(0.25, Math.cos(center.lat * Math.PI / 180));
+      const padLat = (bounds.getNorth() - bounds.getSouth()) * 0.08;
+      const padLon = (bounds.getEast() - bounds.getWest()) * 0.08;
+      const south = bounds.getSouth() - padLat;
+      const north = bounds.getNorth() + padLat;
+      const west = bounds.getWest() - padLon;
+      const east = bounds.getEast() + padLon;
+
+      const latStep = spacingM / mPerLat;
+      const lonStep = spacingM / mPerLon;
+      const candidates = [];
+
+      for (let lat = Math.floor(south / latStep) * latStep; lat <= north; lat += latStep) {
+        for (let lon = Math.floor(west / lonStep) * lonStep; lon <= east; lon += lonStep) {
+          const dCenter = distMeters(center.lat, center.lon, lat, lon);
+          if (dCenter <= 95000) {
+            candidates.push({ lat, lon, dCenter });
+          }
         }
       }
-      return pts;
+
+      // Ordina per distanza dal centro e mantieni circa 15 punti visibili sullo schermo
+      candidates.sort((a, b) => a.dCenter - b.dCenter);
+      const picked = candidates.slice(0, 15).map(p => ({ lat: p.lat, lon: p.lon }));
+      if (!picked.length) picked.push({ lat: center.lat, lon: center.lon });
+      return { pts: picked, spacingM };
     }
 
     function renderWeatherIcons() {
       weatherLayer.clearLayers();
       if (!weatherEnabled || !weatherDataCache || !weatherDataCache.length) return;
+      const z = map.getZoom();
+      const spacingKm = (getAdaptiveSpacingMeters(z) / 1000).toFixed(0);
       let shown = 0;
       for (const item of weatherDataCache) {
         const code = (item.codes || [])[weatherHourOffset];
@@ -5509,7 +5583,7 @@
         shown++;
       }
       const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
-      weatherStatus.textContent = `Raggio 90 km (passo 15 km) · ${lbl} (${shown} punti)`;
+      weatherStatus.textContent = `Passo ~${spacingKm} km (zoom ${z}) · ${lbl} (${shown} icone)`;
     }
 
     async function fetchWeather50km(force) {
@@ -5518,18 +5592,21 @@
         weatherStatus.textContent = 'Offline: meteo non disponibile';
         return;
       }
-      const c = currentFix ? { lat: currentFix.lat, lon: currentFix.lon } : map.getCenter();
+      const z = map.getZoom();
+      const bounds = map.getBounds();
+      const center = bounds.getCenter();
+      const spacingM = getAdaptiveSpacingMeters(z);
+      const gridKey = `${spacingM}:${center.lat.toFixed(2)}:${center.lon.toFixed(2)}`;
       const now = Date.now();
-      if (!force && weatherLastFetchTs && (now - weatherLastFetchTs) < 15 * 60 * 1000 &&
-          weatherLastCenter && distMeters(weatherLastCenter.lat, weatherLastCenter.lon, c.lat, c.lon) < 8000) {
+      if (!force && gridKey === weatherGridKey && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000) {
         renderWeatherIcons();
         return;
       }
 
       weatherFetchInFlight = true;
-      weatherStatus.textContent = 'Caricamento meteo 90 km (passo 15 km)...';
+      weatherStatus.textContent = `Aggiornamento meteo (~${Math.round(spacingM / 1000)} km)...`;
       try {
-        const pts = buildWeatherPoints(c.lat, c.lon);
+        const { pts } = buildWeatherPointsForBounds(bounds, z);
         const lats = pts.map(p => p.lat.toFixed(3)).join(',');
         const lons = pts.map(p => p.lon.toFixed(3)).join(',');
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=weather_code,precipitation_probability,precipitation&forecast_hours=4&timezone=auto`;
@@ -5547,8 +5624,9 @@
           probs: entry && entry.hourly && Array.isArray(entry.hourly.precipitation_probability) ? entry.hourly.precipitation_probability : [],
           precips: entry && entry.hourly && Array.isArray(entry.hourly.precipitation) ? entry.hourly.precipitation : []
         }));
+        weatherGridKey = gridKey;
         weatherLastFetchTs = now;
-        weatherLastCenter = { lat: c.lat, lon: c.lon };
+        weatherLastCenter = { lat: center.lat, lon: center.lon };
         renderWeatherIcons();
       } catch (_) {
         weatherStatus.textContent = 'Meteo non raggiungibile ora';
@@ -5556,6 +5634,14 @@
         weatherFetchInFlight = false;
       }
     }
+
+    map.on('moveend zoomend', () => {
+      if (!weatherEnabled) return;
+      if (weatherMoveDebounce !== null) clearTimeout(weatherMoveDebounce);
+      weatherMoveDebounce = setTimeout(() => {
+        fetchWeather50km(false);
+      }, 350);
+    });
 
     weatherBtn.addEventListener('click', () => {
       weatherEnabled = !weatherEnabled;

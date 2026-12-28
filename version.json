@@ -1,9 +1,9 @@
 {
-  "version": 20,
-  "label": "v20",
+  "version": 22,
+  "label": "v22",
   "date": "2026-12-28",
-  "notes": "Battito cardiaco e batteria fascia cardio sulla schermata nera",
+  "notes": "Meteo adattivo allo zoom (~15 icone, passo da 2 a 90 km)",
   "changes": [
-    "Schermata nera: aggiunti battito cardiaco (BPM) e batteria della fascia cardio (Bat %) in tempo reale."
+    "Meteo adattivo allo zoom: circa 15 icone sullo schermo con distanza dinamica da ~2 km fino a ~90 km."
   ]
 }
