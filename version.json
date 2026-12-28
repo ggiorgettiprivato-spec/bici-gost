@@ -1,9 +1,9 @@
 {
-  "version": 22,
-  "label": "v22",
+  "version": 23,
+  "label": "v23",
   "date": "2026-12-28",
-  "notes": "Meteo adattivo allo zoom (~15 icone, passo da 2 a 90 km)",
+  "notes": "Fix meteo Open-Meteo con richieste singole parallele e fallback",
   "changes": [
-    "Meteo adattivo allo zoom: circa 15 icone sullo schermo con distanza dinamica da ~2 km fino a ~90 km."
+    "Meteo v23: richieste singole parallele su Open-Meteo (più affidabili dei batch multi-punto) con supporto current/hourly e fallback immediato."
   ]
 }

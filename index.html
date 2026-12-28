@@ -1563,7 +1563,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v22 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v23 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1683,14 +1683,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 22;
-    const APP_VERSION_LABEL = 'v22';
+    const APP_VERSION = 23;
+    const APP_VERSION_LABEL = 'v23';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Meteo adattivo allo zoom: circa 15 icone sullo schermo con distanza dinamica da ~2 km fino a ~90 km.'
+      'Meteo v23: richieste singole parallele su Open-Meteo (più affidabili dei batch multi-punto) con supporto current/hourly e fallback immediato.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -4247,7 +4247,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v22" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v23" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5604,66 +5604,67 @@
       const bounds = map.getBounds();
       const center = bounds.getCenter();
       const spacingM = getAdaptiveSpacingMeters(z);
-      const gridKey = `${spacingM}:${center.lat.toFixed(2)}:${center.lon.toFixed(2)}`;
+      const gridKey = `${spacingM}:${center.lat.toFixed(2)}:${center.lon.toFixed(2)}:${weatherHourOffset}`;
       const now = Date.now();
-      if (!force && gridKey === weatherGridKey && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000) {
+      if (!force && gridKey === weatherGridKey && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000 && weatherDataCache && weatherDataCache.length) {
         renderWeatherIcons();
         return;
       }
 
-            weatherFetchInFlight = true;
+      weatherFetchInFlight = true;
       weatherStatus.textContent = `Aggiornamento meteo (~${Math.round(spacingM / 1000)} km)...`;
+
       const pickHourIdx = hourly => {
-        if (!hourly || !Array.isArray(hourly.time) || !hourly.time.length) return weatherHourOffset;
-        const now = new Date();
+        if (!hourly || !Array.isArray(hourly.time) || !hourly.time.length) return 0;
+        const nowD = new Date();
         const pad = n => String(n).padStart(2, '0');
-        const curPrefix = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}`;
+        const curPrefix = `${nowD.getFullYear()}-${pad(nowD.getMonth() + 1)}-${pad(nowD.getDate())}T${pad(nowD.getHours())}`;
         let baseIdx = hourly.time.findIndex(t => typeof t === 'string' && t.startsWith(curPrefix));
         if (baseIdx < 0) baseIdx = 0;
-        return Math.min(hourly.time.length - 1, baseIdx + weatherHourOffset);
+        return Math.max(0, Math.min(hourly.time.length - 1, baseIdx + weatherHourOffset));
       };
-      const fetchChunk = async ptsChunk => {
-        const lats = ptsChunk.map(p => p.lat.toFixed(3)).join(',');
-        const lons = ptsChunk.map(p => p.lon.toFixed(3)).join(',');
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=weather_code,precipitation_probability,precipitation&past_hours=1&forecast_hours=5&timezone=auto`;
+
+      const fetchSingle = async pt => {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${pt.lat.toFixed(4)}&longitude=${pt.lon.toFixed(4)}&current=weather_code,precipitation&hourly=weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const tid = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 6500) : null;
         try {
           const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const json = await res.json();
-          const arr = Array.isArray(json) ? json : [json];
-          return arr.map((entry, idx) => {
-            const h = entry && entry.hourly ? entry.hourly : {};
-            const hIdx = pickHourIdx(h);
-            const codes = Array.isArray(h.weather_code) ? h.weather_code : [];
-            const probs = Array.isArray(h.precipitation_probability) ? h.precipitation_probability : [];
-            const precips = Array.isArray(h.precipitation) ? h.precipitation : [];
-            return {
-              lat: ptsChunk[idx] ? ptsChunk[idx].lat : entry.latitude,
-              lon: ptsChunk[idx] ? ptsChunk[idx].lon : entry.longitude,
-              code: codes[hIdx] !== undefined ? codes[hIdx] : (codes[0] !== undefined ? codes[0] : 0),
-              prob: probs[hIdx] !== undefined ? probs[hIdx] : 0,
-              precip: precips[hIdx] !== undefined ? precips[hIdx] : 0
-            };
-          });
+          const data = await res.json();
+          const h = data && data.hourly ? data.hourly : {};
+          const hIdx = pickHourIdx(h);
+          const codes = Array.isArray(h.weather_code) ? h.weather_code : [];
+          const probs = Array.isArray(h.precipitation_probability) ? h.precipitation_probability : [];
+          const precips = Array.isArray(h.precipitation) ? h.precipitation : [];
+          let code = codes[hIdx];
+          let precip = precips[hIdx];
+          if (weatherHourOffset === 0 && (code === undefined || code === null) && data && data.current) {
+            code = data.current.weather_code;
+            precip = data.current.precipitation;
+          }
+          return {
+            lat: pt.lat,
+            lon: pt.lon,
+            code: code !== undefined && code !== null ? Number(code) : 0,
+            prob: probs[hIdx] !== undefined && probs[hIdx] !== null ? Number(probs[hIdx]) : 0,
+            precip: precip !== undefined && precip !== null ? Number(precip) : 0
+          };
         } finally {
           if (tid !== null) clearTimeout(tid);
         }
       };
+
       try {
         const { pts } = buildWeatherPointsForBounds(bounds, z);
+        const targetPts = pts.slice(0, 15);
+        const results = await Promise.allSettled(targetPts.map(pt => fetchSingle(pt)));
         const collected = [];
-        for (let i = 0; i < pts.length; i += 8) {
-          const chunk = pts.slice(i, i + 8);
-          try {
-            const part = await fetchChunk(chunk);
-            collected.push(...part);
-          } catch (_) {}
+        for (const r of results) {
+          if (r.status === 'fulfilled' && r.value) collected.push(r.value);
         }
         if (!collected.length) {
-          const fallback = await fetchChunk([{ lat: center.lat, lon: center.lon }]);
-          collected.push(...fallback);
+          throw new Error('nessun punto valido');
         }
         weatherDataCache = collected.map(item => ({
           lat: item.lat,
