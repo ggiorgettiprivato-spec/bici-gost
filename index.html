@@ -436,6 +436,35 @@
       font-weight: 600;
       color: rgba(255, 255, 255, 0.80);
     }
+    .ps-topbar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 0 8px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      font-variant-numeric: tabular-nums;
+    }
+    .ps-top-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-align: center;
+    }
+    .ps-top-lbl {
+      font-size: clamp(10px, 2.6vw, 12px);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.58);
+    }
+    .ps-top-val {
+      font-size: clamp(18px, min(4.8vw, 3.2vh), 26px);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+    }
 
     /* Banner nuova versione / aggiornamento automatico */
     #updateBanner {
@@ -1372,13 +1401,12 @@
       <h2 class="panel-title">Cronologia modifiche</h2>
       <div class="guide-changelog">
         <div class="cl-item">
-          <strong>v13</strong> — Aggiornamento attuale:
+          <strong>v14</strong> — Aggiornamento attuale:
           <ul>
-            <li><strong>Finestra Novità all'apertura:</strong> dopo ogni aggiornamento compare automaticamente un riepilogo sulla schermata principale da chiudere con il pulsante <strong>Chiudi</strong>.</li>
-            <li><strong>Meteo nel raggio di 100 km:</strong> estesa l'area delle icone meteo sulla Mappa da 50 km a 100 km (Open-Meteo).</li>
-            <li><strong>Impostazioni personalizzabili:</strong> ora puoi impostare liberamente in <strong>Profilo</strong> il <strong>tempo di attivazione dello schermo nero</strong> (1–60 minuti) e la <strong>potenza massima del motore e-bike</strong> (150–1500 W).</li>
+            <li><strong>Schermata nera ampliata:</strong> aggiunti in alto <strong>orario attuale</strong>, <strong>tempo trascorso dall'inizio dell'uscita</strong> e <strong>livello della batteria</strong> (ove supportato dal browser).</li>
           </ul>
         </div>
+        <div class="cl-item"><strong>v13:</strong> Finestra Novità all'apertura, Meteo 100 km, tempo schermo nero e potenza motore e-bike configurabili.</div>
         <div class="cl-item"><strong>v12:</strong> Demo su strada reale (OSRM), Replay percorsi salvati (2x/6x/12x/30x) e Meteo su Mappa.</div>
         <div class="cl-item"><strong>v11:</strong> Filtro live quota da mappa (Open-Meteo / Copernicus DEM 90 m) in Profilo con fallback automatico offline.</div>
         <div class="cl-item"><strong>v10:</strong> Sezione fasce cardio BLE compatibili nel manuale e FAQ sulle telefonate durante la registrazione.</div>
@@ -1389,7 +1417,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v13 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v14 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1414,6 +1442,20 @@
 
   <!-- Schermo nero risparmio batteria -->
   <div id="powerSaverOverlay" role="button" tabindex="0" aria-label="Schermo risparmio batteria attivo. Tocca per riattivare la schermata normale">
+    <div class="ps-topbar">
+      <div class="ps-top-item">
+        <span class="ps-top-lbl">Ora</span>
+        <span class="ps-top-val" id="psClock">--:--</span>
+      </div>
+      <div class="ps-top-item">
+        <span class="ps-top-lbl">Tempo</span>
+        <span class="ps-top-val" id="psTime">00:00</span>
+      </div>
+      <div class="ps-top-item">
+        <span class="ps-top-lbl">Batteria</span>
+        <span class="ps-top-val" id="psBattery">--%</span>
+      </div>
+    </div>
     <div class="ps-metric">
       <div class="ps-label">Velocità</div>
       <div class="ps-value-wrap">
@@ -1485,17 +1527,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 13;
-    const APP_VERSION_LABEL = 'v13';
+    const APP_VERSION = 14;
+    const APP_VERSION_LABEL = 'v14';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Finestra Novità all\'apertura: compare automaticamente quando apri una nuova versione e resta visibile finché non premi Chiudi.',
-      'Meteo esteso al raggio di 100 km dalla tua posizione con tendenza Ora / +1 h / +2 h / +3 h.',
-      'Nuova impostazione in Profilo per scegliere i minuti di inattività dello schermo nero (1–60 min).',
-      'Nuova impostazione in Profilo per regolare la potenza massima del motore e-bike (150–1500 W).'
+      'Schermata nera di risparmio batteria aggiornata: aggiunti in alto l\'orario attuale, il tempo trascorso dall\'inizio dell\'uscita e il livello della batteria.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -2506,6 +2545,9 @@
     const demFilterToggleBtn = document.getElementById('demFilterToggleBtn');
     const demStatusNote = document.getElementById('demStatusNote');
     const powerSaverOverlay = document.getElementById('powerSaverOverlay');
+    const psClock = document.getElementById('psClock');
+    const psTime = document.getElementById('psTime');
+    const psBattery = document.getElementById('psBattery');
     const psSpeed = document.getElementById('psSpeed');
     const psSlope = document.getElementById('psSlope');
     const psDist = document.getElementById('psDist');
@@ -2956,7 +2998,49 @@
       return (distM / 1000) / (durSec / 3600);
     }
 
+    let batteryManager = null;
+    let batteryPctText = 'N/D';
+    let batteryRefreshTimer = null;
+
+    function formatBatteryStatus(bat) {
+      if (!bat || !isFinite(bat.level)) return 'N/D';
+      const pct = Math.round(bat.level * 100);
+      return bat.charging ? `${pct}% ⚡` : `${pct}%`;
+    }
+
+    function initBatteryMonitor() {
+      if (!navigator.getBattery || typeof navigator.getBattery !== 'function') {
+        batteryPctText = 'N/D';
+        if (psBattery) psBattery.textContent = batteryPctText;
+        return;
+      }
+      navigator.getBattery().then(bat => {
+        batteryManager = bat;
+        const sync = () => {
+          batteryPctText = formatBatteryStatus(batteryManager);
+          if (psBattery) psBattery.textContent = batteryPctText;
+        };
+        sync();
+        bat.addEventListener('levelchange', sync);
+        bat.addEventListener('chargingchange', sync);
+      }).catch(() => {
+        batteryPctText = 'N/D';
+        if (psBattery) psBattery.textContent = batteryPctText;
+      });
+    }
+
+    function fmtClockNow() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
     function updatePowerSaverValues() {
+      if (psClock) psClock.textContent = fmtClockNow();
+      if (psTime) psTime.textContent = fmtTime(elapsedSec);
+      if (psBattery) {
+        if (batteryManager) batteryPctText = formatBatteryStatus(batteryManager);
+        psBattery.textContent = batteryPctText;
+      }
       const spd = currentFix ? currentFix.speedKmh : 0;
       psSpeed.textContent = spd.toFixed(1);
       psSlope.textContent = `${fmtSlopeInt(currentSlope)}`;
@@ -2995,6 +3079,10 @@
       updatePowerSaverValues();
       saverActive = true;
       powerSaverOverlay.classList.add('active');
+      if (batteryRefreshTimer !== null) clearInterval(batteryRefreshTimer);
+      batteryRefreshTimer = setInterval(() => {
+        if (saverActive) updatePowerSaverValues();
+      }, 15000);
     }
 
     function syncMapAfterSaver() {
@@ -3018,6 +3106,10 @@
     function exitPowerSaver(resetTimer) {
       if (!saverActive) return;
       saverActive = false;
+      if (batteryRefreshTimer !== null) {
+        clearInterval(batteryRefreshTimer);
+        batteryRefreshTimer = null;
+      }
       powerSaverOverlay.classList.remove('active');
       updateUI();
       syncMapAfterSaver();
@@ -3687,7 +3779,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v13" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v14" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -4994,6 +5086,7 @@
 
     renderProfileForm();
     renderSaverSetting();
+    initBatteryMonitor();
     renderDemFilterSetting();
     updateHrUI();
     if (profile.bikeType === 'ebike') {
