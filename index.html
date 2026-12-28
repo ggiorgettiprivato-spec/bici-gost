@@ -5589,7 +5589,9 @@
         shown++;
       }
       const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
-      weatherStatus.textContent = `Passo ~${spacingKm} km (zoom ${z}) · ${lbl} (${shown} icone)`;
+      weatherStatus.textContent = shown > 0
+        ? `Passo ~${spacingKm} km (zoom ${z}) · ${lbl} (${shown} icone)`
+        : `Nessun dato meteo ricevuto per ${lbl}`;
     }
 
     async function fetchWeather50km(force) {
@@ -5613,16 +5615,12 @@
       weatherStatus.textContent = `Aggiornamento meteo (~${Math.round(spacingM / 1000)} km)...`;
       const pickHourIdx = hourly => {
         if (!hourly || !Array.isArray(hourly.time) || !hourly.time.length) return weatherHourOffset;
-        const nowMs = Date.now();
-        let bestIdx = 0;
-        let bestDiff = Infinity;
-        for (let i = 0; i < hourly.time.length; i++) {
-          const tMs = Date.parse(hourly.time[i]);
-          if (!isFinite(tMs)) continue;
-          const diff = Math.abs(tMs - nowMs);
-          if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
-        }
-        return Math.min(hourly.time.length - 1, bestIdx + weatherHourOffset);
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const curPrefix = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}`;
+        let baseIdx = hourly.time.findIndex(t => typeof t === 'string' && t.startsWith(curPrefix));
+        if (baseIdx < 0) baseIdx = 0;
+        return Math.min(hourly.time.length - 1, baseIdx + weatherHourOffset);
       };
       const fetchChunk = async ptsChunk => {
         const lats = ptsChunk.map(p => p.lat.toFixed(3)).join(',');
@@ -5678,8 +5676,9 @@
         weatherLastFetchTs = now;
         weatherLastCenter = { lat: center.lat, lon: center.lon };
         renderWeatherIcons();
-      } catch (_) {
-        weatherStatus.textContent = 'Meteo non raggiungibile ora';
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'errore rete';
+        weatherStatus.textContent = `Meteo non disponibile (${msg})`;
       } finally {
         weatherFetchInFlight = false;
       }
