@@ -5634,9 +5634,9 @@
       };
 
       const fetchSingle = async pt => {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${pt.lat.toFixed(4)}&longitude=${pt.lon.toFixed(4)}&current=temperature_2m,weather_code,precipitation&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${pt.lat.toFixed(4)}&longitude=${pt.lon.toFixed(4)}&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const tid = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
         try {
           const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -5648,24 +5648,17 @@
           const codes = Array.isArray(h.weather_code) ? h.weather_code : [];
           const probs = Array.isArray(h.precipitation_probability) ? h.precipitation_probability : [];
           const precips = Array.isArray(h.precipitation) ? h.precipitation : [];
-          let code = codes[hIdx];
-          let temp = temps[hIdx];
-          let precip = precips[hIdx];
-          if (weatherHourOffset === 0 && data && data.current) {
-            if (code === undefined || code === null) code = data.current.weather_code;
-            if (temp === undefined || temp === null) temp = data.current.temperature_2m;
-            if (precip === undefined || precip === null) precip = data.current.precipitation;
-          }
+          const code = codes[hIdx];
           if (code === undefined || code === null || !isFinite(Number(code))) {
             throw new Error('no code');
           }
           return {
             lat: pt.lat,
             lon: pt.lon,
-            temp: temp !== undefined && temp !== null && isFinite(Number(temp)) ? Number(temp) : null,
+            temp: temps[hIdx] !== undefined && temps[hIdx] !== null && isFinite(Number(temps[hIdx])) ? Number(temps[hIdx]) : null,
             code: Number(code),
             prob: probs[hIdx] !== undefined && probs[hIdx] !== null ? Number(probs[hIdx]) : 0,
-            precip: precip !== undefined && precip !== null ? Number(precip) : 0
+            precip: precips[hIdx] !== undefined && precips[hIdx] !== null ? Number(precips[hIdx]) : 0
           };
         } finally {
           if (tid !== null) clearTimeout(tid);
@@ -5687,7 +5680,20 @@
           }
         }
         if (!collected.length) {
-          throw new Error('No collegamento');
+          const fbUrl = `https://api.open-meteo.com/v1/forecast?latitude=${center.lat.toFixed(4)}&longitude=${center.lon.toFixed(4)}&current_weather=true`;
+          const fbRes = await fetch(fbUrl, { cache: 'no-store' });
+          if (!fbRes.ok) throw new Error('No collegamento');
+          const fbData = await fbRes.json();
+          const cw = fbData && fbData.current_weather ? fbData.current_weather : null;
+          if (!cw || cw.weathercode === undefined) throw new Error('No collegamento');
+          collected.push({
+            lat: center.lat,
+            lon: center.lon,
+            temp: isFinite(Number(cw.temperature)) ? Number(cw.temperature) : null,
+            code: Number(cw.weathercode),
+            prob: 0,
+            precip: 0
+          });
         }
         weatherDataCache = collected.map(item => ({
           lat: item.lat,
