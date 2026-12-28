@@ -1564,7 +1564,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v23 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v24 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1684,14 +1684,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 23;
-    const APP_VERSION_LABEL = 'v23';
+    const APP_VERSION = 24;
+    const APP_VERSION_LABEL = 'v24';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Meteo v23: richieste singole parallele su Open-Meteo (più affidabili dei batch multi-punto) con supporto current/hourly e fallback immediato.'
+      'Meteo v24: controllo errori API Open-Meteo, ripristino messaggio No collegamento e pacchetto v24 pronto per il controllo.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -4245,7 +4245,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v23" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v24" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5603,8 +5603,9 @@
     async function fetchWeather50km(force) {
       if (!weatherEnabled || weatherFetchInFlight) return;
       if (navigator.onLine === false) {
-        weatherStatus.textContent = 'No collegamento';
+        weatherDataCache = null;
         weatherLayer.clearLayers();
+        weatherStatus.textContent = 'No collegamento';
         return;
       }
       const z = Number(map.getZoom()) || 14;
@@ -5635,11 +5636,12 @@
       const fetchSingle = async pt => {
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${pt.lat.toFixed(4)}&longitude=${pt.lon.toFixed(4)}&current=temperature_2m,weather_code,precipitation&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const tid = ctrl ? setTimeout(() => ctrl.abort(), 6500) : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
         try {
           const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
+          if (data && data.error) throw new Error(data.reason || 'api error');
           const h = data && data.hourly ? data.hourly : {};
           const hIdx = pickHourIdx(h);
           const temps = Array.isArray(h.temperature_2m) ? h.temperature_2m : [];

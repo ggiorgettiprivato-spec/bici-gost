@@ -1,9 +1,9 @@
 {
-  "version": 23,
-  "label": "v23",
+  "version": 24,
+  "label": "v24",
   "date": "2026-12-28",
-  "notes": "Fix meteo Open-Meteo con richieste singole parallele e fallback",
+  "notes": "Meteo v24: controllo errori API e ripristino No collegamento",
   "changes": [
-    "Meteo v23: richieste singole parallele su Open-Meteo (più affidabili dei batch multi-punto) con supporto current/hourly e fallback immediato."
+    "Meteo v24: controllo errori API Open-Meteo, ripristino messaggio No collegamento e pacchetto v24 pronto per il controllo."
   ]
 }
