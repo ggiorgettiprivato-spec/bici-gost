@@ -1,11 +1,12 @@
 {
-  "version": 12,
-  "label": "v12",
+  "version": 13,
+  "label": "v13",
   "date": "2026-12-28",
-  "notes": "Demo su strada reale, Replay percorsi salvati (2x/6x/12x/30x) e Meteo 50 km",
+  "notes": "Finestra Novità all'apertura, Meteo 100 km, tempo schermo nero e potenza motore e-bike configurabili",
   "changes": [
-    "Demo aggiornata: online aggancia automaticamente una strada vicina sulla mappa (OSRM / OpenStreetMap)",
-    "Riproduzione (Replay) dei giri salvati con pulsanti velocità 2x, 6x, 12x, 30x e barra avanzamento",
-    "Pulsante Meteo sulla Mappa: icone essenziali nel raggio di 50 km e tendenza Ora / +1 h / +2 h / +3 h"
+    "Finestra Novità all'apertura: compare automaticamente ad ogni aggiornamento e si chiude con il pulsante Chiudi",
+    "Meteo esteso al raggio di 100 km dalla tua posizione con tendenza Ora / +1 h / +2 h / +3 h",
+    "Tempo di attivazione dello schermo nero personalizzabile in Profilo (1–60 minuti)",
+    "Potenza massima del motore e-bike personalizzabile in Profilo (150–1500 W)"
   ]
 }

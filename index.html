@@ -797,6 +797,24 @@
       border: none; border-radius: 6px; padding: 7px 2px;
       font-size: 11px; font-weight: 700; color: #fff; cursor: pointer;
     }
+
+    /* Modale Riepilogo Modifiche all'apertura dopo aggiornamento */
+    #changelogModal .modal {
+      border-color: #38bdf8;
+      background: #0f172a;
+    }
+    #changelogModalList {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      max-height: 46vh;
+      overflow-y: auto;
+    }
   </style>
 </head>
 <body>
@@ -855,7 +873,7 @@
       <button id="weatherBtn" type="button">☁️ Meteo</button>
       <div id="weatherBar">
         <div class="wx-top">
-          <span id="weatherStatus">Raggio 50 km (Open-Meteo)</span>
+          <span id="weatherStatus">Raggio 100 km (Open-Meteo)</span>
           <button id="weatherRefreshBtn" class="rpl-close" type="button">Aggiorna</button>
         </div>
         <div class="wx-btns">
@@ -963,7 +981,11 @@
             <span class="assist-pct">+250%</span>
           </button>
         </div>
-        <span class="field-note">Sotto i 25 km/h il motore riduce la potenza richiesta alle gambe (picco stimato max 500 W); oltre i 25 km/h l'assistenza si stacca.</span>
+        <div class="form-field" style="margin-top:4px;">
+          <label for="inpMotorPower">Potenza massima motore e-bike (W)</label>
+          <input id="inpMotorPower" type="number" min="150" max="1500" step="50" value="500">
+          <span class="field-note">Valore tipico: 250–500 W (picco reale). Oltre i 25 km/h l'assistenza si stacca.</span>
+        </div>
       </div>
     </div>
 
@@ -1047,10 +1069,14 @@
       <h2 class="panel-title">Risparmio batteria</h2>
       <div class="saver-row">
         <div class="saver-row-text">
-          <span class="saver-row-title">Schermo nero dopo 5 minuti</span>
-          <span class="saver-row-sub">Durante il giro mostra solo velocità, pendenza e distanza in bianco. Tocca lo schermo per riattivarlo 5 min.</span>
+          <span class="saver-row-title" id="saverTitleText">Schermo nero dopo 5 minuti</span>
+          <span class="saver-row-sub" id="saverSubText">Durante il giro mostra solo velocità, pendenza e distanza in bianco. Tocca lo schermo per riattivarlo.</span>
         </div>
         <button id="saverToggleBtn" class="switch-btn on" type="button" aria-pressed="true">ON</button>
+      </div>
+      <div class="form-field" style="margin-top:2px;">
+        <label for="inpSaverMinutes">Tempo attivazione schermo nero (minuti)</label>
+        <input id="inpSaverMinutes" type="number" min="1" max="60" step="1" value="5">
       </div>
       <button id="btnTestSaver" class="btn-sec" type="button">Prova schermo nero ora</button>
     </div>
@@ -1284,7 +1310,7 @@
       <h2 class="panel-title">Mappa, schermo e installazione</h2>
       <ul class="guide-list">
         <li><strong>Segui posizione:</strong> se sposti la mappa col dito, l'inseguimento si ferma; premi <span class="guide-chip blue">Segui</span> in basso a destra per tornare centrato su di te.</li>
-        <li><strong>Meteo nel raggio di 50 km:</strong> premi <span class="guide-chip blue">☁️ Meteo</span> in basso a sinistra sulla Mappa per mostrare sulla cartografia solo icone essenziali (☁️ nuvola, 🌧️ pioggia, ⛈️ temporale, ❄️ neve) nel raggio di 50 km e la tendenza con i pulsanti <strong>Ora / +1 h / +2 h / +3 h</strong>.</li>
+        <li><strong>Meteo nel raggio di 100 km:</strong> premi <span class="guide-chip blue">☁️ Meteo</span> in basso a sinistra sulla Mappa per mostrare sulla cartografia solo icone essenziali (☁️ nuvola, 🌧️ pioggia, ⛈️ temporale, ❄️ neve) nel raggio di 100 km e la tendenza con i pulsanti <strong>Ora / +1 h / +2 h / +3 h</strong>.</li>
         <li><strong>Riproduzione (Replay) dei giri salvati:</strong> apri <span class="guide-chip purple">Giri / Ghost</span> e premi <strong>Riproduci</strong> su un giro salvato per rivederlo dall'inizio sulla mappa scegliendo la velocità <strong>2x / 6x / 12x / 30x</strong>.</li>
         <li><strong>Connessione e offline:</strong> l'app si apre anche senza rete dopo la prima visita; i tasselli stradali di OpenStreetMap e il filtro live delle quote (Open-Meteo / Copernicus DEM GLO-90) richiedono connessione dati.</li>
         <li><strong>Filtro pendenza da mappa (live):</strong> attivo di default (disattivabile in <span class="guide-chip">Profilo</span>). Mentre registri online interroga ogni ~30 m la quota del terreno (risoluzione 90 m, <em>Open-Meteo Elevation API — Copernicus DEM</em>), calibra automaticamente la differenza rispetto alla quota GPS del telefono e <strong>smorza solo gli sbalzi anomali</strong> (tolleranza libera ±5 m sul punto e ±5% sulla tratta da 30 m), senza appiattire le salite brevi reali. Offline passa da solo al solo GPS.</li>
@@ -1346,13 +1372,14 @@
       <h2 class="panel-title">Cronologia modifiche</h2>
       <div class="guide-changelog">
         <div class="cl-item">
-          <strong>v12</strong> — Aggiornamento attuale:
+          <strong>v13</strong> — Aggiornamento attuale:
           <ul>
-            <li><strong>Demo su strada reale:</strong> quando attivi <span class="guide-chip amber">Demo</span> online, il tracciato si aggancia automaticamente a una strada vicina sulla mappa (OSRM / OpenStreetMap), con fallback all'anello classico se offline.</li>
-            <li><strong>Replay dei giri salvati:</strong> pulsante <strong>Riproduci</strong> dentro <span class="guide-chip purple">Giri / Ghost</span> per rivedere il percorso dall'inizio con velocità <strong>2x, 6x, 12x, 30x</strong> e barra di avanzamento.</li>
-            <li><strong>Meteo nel raggio di 50 km:</strong> pulsante <strong>☁️ Meteo</strong> sulla Mappa con icone essenziali (☁️ 🌧️ ⛈️ ❄️) e tendenza <strong>Ora / +1 h / +2 h / +3 h</strong> (Open-Meteo).</li>
+            <li><strong>Finestra Novità all'apertura:</strong> dopo ogni aggiornamento compare automaticamente un riepilogo sulla schermata principale da chiudere con il pulsante <strong>Chiudi</strong>.</li>
+            <li><strong>Meteo nel raggio di 100 km:</strong> estesa l'area delle icone meteo sulla Mappa da 50 km a 100 km (Open-Meteo).</li>
+            <li><strong>Impostazioni personalizzabili:</strong> ora puoi impostare liberamente in <strong>Profilo</strong> il <strong>tempo di attivazione dello schermo nero</strong> (1–60 minuti) e la <strong>potenza massima del motore e-bike</strong> (150–1500 W).</li>
           </ul>
         </div>
+        <div class="cl-item"><strong>v12:</strong> Demo su strada reale (OSRM), Replay percorsi salvati (2x/6x/12x/30x) e Meteo su Mappa.</div>
         <div class="cl-item"><strong>v11:</strong> Filtro live quota da mappa (Open-Meteo / Copernicus DEM 90 m) in Profilo con fallback automatico offline.</div>
         <div class="cl-item"><strong>v10:</strong> Sezione fasce cardio BLE compatibili nel manuale e FAQ sulle telefonate durante la registrazione.</div>
         <div class="cl-item"><strong>v9:</strong> Riepilogo modifiche nell'avviso aggiornamento, calorie da battito perfezionate (Medio/Uomo/Donna, FC max opzionale, ricalcolo CSV da <code>fc_bpm</code>), 5 fasi cardio in % e manuale aggiornato.</div>
@@ -1362,7 +1389,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v12 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v13 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1446,13 +1473,30 @@
     </div>
   </div>
 
+  <!-- Modale Novità / Riepilogo Modifiche (chiusura manuale con pulsante) -->
+  <div id="changelogModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle">
+    <div class="modal">
+      <h3 id="changelogModalTitle">App aggiornata</h3>
+      <p id="changelogModalSub">Ecco le novità di questa versione:</p>
+      <ul id="changelogModalList"></ul>
+      <button id="changelogCloseBtn" class="ctrl btn-save" type="button">Chiudi</button>
+    </div>
+  </div>
+
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 12;
-    const APP_VERSION_LABEL = 'v12';
+    const APP_VERSION = 13;
+    const APP_VERSION_LABEL = 'v13';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
+    const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
+    const CURRENT_RELEASE_NOTES = [
+      'Finestra Novità all\'apertura: compare automaticamente quando apri una nuova versione e resta visibile finché non premi Chiudi.',
+      'Meteo esteso al raggio di 100 km dalla tua posizione con tendenza Ora / +1 h / +2 h / +3 h.',
+      'Nuova impostazione in Profilo per scegliere i minuti di inattività dello schermo nero (1–60 min).',
+      'Nuova impostazione in Profilo per regolare la potenza massima del motore e-bike (150–1500 W).'
+    ];
     let swRegistration = null;
     let updateCheckInFlight = false;
     let updateLastCheckTs = 0;
@@ -1743,12 +1787,42 @@
       checkForAppUpdate(true);
     });
 
-    // Pulisce l'URL dopo un aggiornamento riuscito e mostra conferma
+    const changelogModal = document.getElementById('changelogModal');
+    const changelogModalTitle = document.getElementById('changelogModalTitle');
+    const changelogModalSub = document.getElementById('changelogModalSub');
+    const changelogModalList = document.getElementById('changelogModalList');
+    const changelogCloseBtn = document.getElementById('changelogCloseBtn');
+
+    function openChangelogModal(verLabel, items) {
+      if (!changelogModal) return;
+      changelogModalTitle.textContent = `Novità versione ${verLabel}`;
+      changelogModalSub.textContent = 'Modifiche apportate in questo aggiornamento:';
+      changelogModalList.innerHTML = '';
+      const list = (Array.isArray(items) && items.length > 0) ? items : CURRENT_RELEASE_NOTES;
+      for (const txt of list) {
+        const li = document.createElement('li');
+        li.textContent = txt;
+        changelogModalList.appendChild(li);
+      }
+      changelogModal.classList.add('open');
+    }
+
+    if (changelogCloseBtn) {
+      changelogCloseBtn.addEventListener('click', () => {
+        changelogModal.classList.remove('open');
+        try { localStorage.setItem(LAST_SEEN_VERSION_KEY, String(APP_VERSION)); } catch (_) {}
+      });
+    }
+
+    // All'apertura dopo un aggiornamento (o prima visita alla nuova versione), mostra la finestra modale da chiudere manualmente
     (function handlePostUpdateNotice() {
       try {
         const doneRaw = sessionStorage.getItem(UPDATE_DONE_KEY);
+        const lastSeenRaw = localStorage.getItem(LAST_SEEN_VERSION_KEY);
+        const lastSeenVer = lastSeenRaw ? Number(lastSeenRaw) : 0;
+        let savedInfo = { notes: '', changes: [] };
+
         if (doneRaw && Number(doneRaw) <= APP_VERSION) {
-          let savedInfo = { notes: '', changes: [] };
           try {
             const rawNotes = sessionStorage.getItem(UPDATE_NOTES_KEY);
             if (rawNotes) savedInfo = normalizeReleaseInfo(JSON.parse(rawNotes));
@@ -1759,8 +1833,14 @@
           if (location.search.includes('v=') && window.history && history.replaceState) {
             history.replaceState(null, '', location.pathname + location.hash);
           }
+        }
+
+        if ((doneRaw && Number(doneRaw) <= APP_VERSION) || lastSeenVer < APP_VERSION) {
+          const items = (savedInfo.changes && savedInfo.changes.length > 0)
+            ? savedInfo.changes
+            : CURRENT_RELEASE_NOTES;
           window.addEventListener('load', () => {
-            showDoneBanner(`App aggiornata alla versione ${APP_VERSION_LABEL}`, savedInfo);
+            openChangelogModal(APP_VERSION_LABEL, items);
           });
         }
       } catch (_) {}
@@ -1823,8 +1903,25 @@
     const STORAGE_INDEX_KEY = 'bici_ghost_index_v1';
     const PROFILE_KEY = 'bici_ghost_profile_v1';
     const SAVER_KEY = 'bici_ghost_saver_v1';
+    const SAVER_MIN_KEY = 'bici_ghost_saver_min_v1';
     const DEM_FILTER_KEY = 'bici_ghost_dem_filter_v1';
-    const SAVER_TIMEOUT_MS = 5 * 60 * 1000; // 5 minuti di inattività
+
+    function loadSaverMinutes() {
+      try {
+        const raw = Number(localStorage.getItem(SAVER_MIN_KEY));
+        if (isFinite(raw) && raw >= 1 && raw <= 60) return Math.round(raw);
+      } catch (_) {}
+      return 5;
+    }
+
+    function saveSaverMinutes(min) {
+      const m = Math.max(1, Math.min(60, Math.round(Number(min) || 5)));
+      try { localStorage.setItem(SAVER_MIN_KEY, String(m)); } catch (_) {}
+      return m;
+    }
+
+    let saverMinutes = loadSaverMinutes();
+    function getSaverTimeoutMs() { return saverMinutes * 60 * 1000; }
 
     const ASSIST_LEVELS = {
       off:   { label: 'Off',   pct: '0%',    factor: 0.0 },
@@ -1836,6 +1933,7 @@
     const DEFAULT_PROFILE = {
       bikeType: 'normal', // 'normal' | 'ebike'
       assistLevel: 'tour', // 'off' | 'eco' | 'tour' | 'turbo' (usato se ebike)
+      motorPowerW: 500, // 150..1500 W (picco motore e-bike)
       personWeightKg: 75,
       age: 45,
       bikeWeightKg: 12,
@@ -1902,6 +2000,7 @@
         return {
           bikeType: normalizeBikeType(p.bikeType),
           assistLevel: normalizeAssistLevel(p.assistLevel),
+          motorPowerW: Math.max(150, Math.min(1500, Math.round(Number(p.motorPowerW) || 500))),
           personWeightKg: Math.max(30, Math.min(200, Number(p.personWeightKg) || 75)),
           age: Math.max(10, Math.min(105, Math.round(Number(p.age) || 45))),
           bikeWeightKg: Math.max(4, Math.min(40, Number(p.bikeWeightKg) || 12)),
@@ -1991,7 +2090,8 @@
           else if (spd > 24) taper = (26 - spd) / 2.0;
           const kEff = al.factor * taper;
           const pMotorRaw = kEff > 0 ? pMech * (kEff / (1 + kEff)) : 0;
-          const pMotor = Math.min(500, pMotorRaw);
+          const maxMotorW = Math.max(150, Math.min(1500, Number(prof.motorPowerW) || 500));
+          const pMotor = Math.min(maxMotorW, pMotorRaw);
           pRider = Math.max(0, pMech - pMotor);
         } else {
           pRider = pMech;
@@ -2382,6 +2482,7 @@
     const inpPersonWeight = document.getElementById('inpPersonWeight');
     const inpAge = document.getElementById('inpAge');
     const inpBikeWeight = document.getElementById('inpBikeWeight');
+    const inpMotorPower = document.getElementById('inpMotorPower');
     const inpSex = document.getElementById('inpSex');
     const inpMaxHr = document.getElementById('inpMaxHr');
     const maxHrHint = document.getElementById('maxHrHint');
@@ -2399,6 +2500,8 @@
     const profRiderShare = document.getElementById('profRiderShare');
     const profFormulaNote = document.getElementById('profFormulaNote');
     const saverToggleBtn = document.getElementById('saverToggleBtn');
+    const saverTitleText = document.getElementById('saverTitleText');
+    const inpSaverMinutes = document.getElementById('inpSaverMinutes');
     const btnTestSaver = document.getElementById('btnTestSaver');
     const demFilterToggleBtn = document.getElementById('demFilterToggleBtn');
     const demStatusNote = document.getElementById('demStatusNote');
@@ -2524,9 +2627,11 @@
       const bw = Math.max(4, Math.min(40, Number(inpBikeWeight.value) || 12));
       const sx = normalizeSex(inpSex.value);
       const mhc = inpMaxHr.value.trim() === '' ? 0 : normalizeMaxHrCustom(inpMaxHr.value);
+      const mpw = Math.max(150, Math.min(1500, Math.round(Number(inpMotorPower.value) || 500)));
       return {
         bikeType: draftBikeType,
         assistLevel: draftAssistLevel,
+        motorPowerW: mpw,
         personWeightKg: pw,
         age: ag,
         bikeWeightKg: bw,
@@ -2550,6 +2655,8 @@
       inpPersonWeight.value = profile.personWeightKg;
       inpAge.value = profile.age;
       inpBikeWeight.value = profile.bikeWeightKg;
+      if (inpMotorPower) inpMotorPower.value = profile.motorPowerW || 500;
+      if (inpSaverMinutes) inpSaverMinutes.value = saverMinutes;
       inpSex.value = normalizeSex(profile.sex);
       inpMaxHr.value = normalizeMaxHrCustom(profile.maxHrCustom) > 0 ? profile.maxHrCustom : '';
       updateProfilePreview(profile);
@@ -2580,7 +2687,7 @@
       });
     });
 
-    [inpPersonWeight, inpAge, inpBikeWeight, inpMaxHr].forEach(el => {
+    [inpPersonWeight, inpAge, inpBikeWeight, inpMaxHr, inpMotorPower].forEach(el => {
       el.addEventListener('input', () => {
         profileSavedMsg.textContent = '';
         updateProfilePreview(readDraftProfile());
@@ -2871,11 +2978,11 @@
       clearSaverTimer();
       if (!canAutoSaverRun() || saverActive) return;
       const elapsed = Date.now() - lastActivityTs;
-      const waitMs = Math.max(250, SAVER_TIMEOUT_MS - elapsed);
+      const waitMs = Math.max(250, getSaverTimeoutMs() - elapsed);
       saverTimerId = setTimeout(() => {
         saverTimerId = null;
         if (!canAutoSaverRun() || saverActive) return;
-        if (Date.now() - lastActivityTs >= SAVER_TIMEOUT_MS - 100) {
+        if (Date.now() - lastActivityTs >= getSaverTimeoutMs() - 100) {
           enterPowerSaver();
         } else {
           schedulePowerSaver();
@@ -2937,6 +3044,12 @@
       saverToggleBtn.classList.toggle('on', saverEnabled);
       saverToggleBtn.textContent = saverEnabled ? 'ON' : 'OFF';
       saverToggleBtn.setAttribute('aria-pressed', saverEnabled ? 'true' : 'false');
+      if (saverTitleText) {
+        saverTitleText.textContent = `Schermo nero dopo ${saverMinutes} ${saverMinutes === 1 ? 'minuto' : 'minuti'}`;
+      }
+      if (inpSaverMinutes && document.activeElement !== inpSaverMinutes) {
+        inpSaverMinutes.value = saverMinutes;
+      }
     }
 
     function updateDemStatusText(customMsg) {
@@ -3119,7 +3232,7 @@
       if (document.visibilityState === 'visible') {
         if (state === 'recording') requestWakeLock();
         if (canAutoSaverRun() && !saverActive) {
-          if (Date.now() - lastActivityTs >= SAVER_TIMEOUT_MS) {
+          if (Date.now() - lastActivityTs >= getSaverTimeoutMs()) {
             enterPowerSaver();
           } else {
             schedulePowerSaver();
@@ -3472,7 +3585,7 @@
         }
       }
 
-      if (canAutoSaverRun() && !saverActive && Date.now() - lastActivityTs >= SAVER_TIMEOUT_MS) {
+      if (canAutoSaverRun() && !saverActive && Date.now() - lastActivityTs >= getSaverTimeoutMs()) {
         enterPowerSaver();
       }
       updateUI();
@@ -3574,7 +3687,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v12" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v13" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -4568,6 +4681,29 @@
       }
     });
 
+    if (inpSaverMinutes) {
+      const onSaverMinChange = () => {
+        saverMinutes = saveSaverMinutes(inpSaverMinutes.value);
+        renderSaverSetting();
+        if (saverEnabled && canAutoSaverRun() && !saverActive) {
+          schedulePowerSaver();
+        }
+      };
+      inpSaverMinutes.addEventListener('change', onSaverMinChange);
+      inpSaverMinutes.addEventListener('input', () => {
+        const v = Number(inpSaverMinutes.value);
+        if (isFinite(v) && v >= 1 && v <= 60) {
+          saverMinutes = saveSaverMinutes(v);
+          if (saverTitleText) {
+            saverTitleText.textContent = `Schermo nero dopo ${saverMinutes} ${saverMinutes === 1 ? 'minuto' : 'minuti'}`;
+          }
+          if (saverEnabled && canAutoSaverRun() && !saverActive) {
+            schedulePowerSaver();
+          }
+        }
+      });
+    }
+
     btnTestSaver.addEventListener('click', () => {
       enterPowerSaver();
     });
@@ -4738,8 +4874,8 @@
       const mPerLat = 111320;
       const mPerLon = 111320 * Math.max(0.25, Math.cos(centerLat * Math.PI / 180));
       const rings = [
-        { r: 25000, count: 4, shift: 0 },
-        { r: 50000, count: 8, shift: Math.PI / 8 }
+        { r: 50000, count: 4, shift: 0 },
+        { r: 100000, count: 8, shift: Math.PI / 8 }
       ];
       for (const ring of rings) {
         for (let i = 0; i < ring.count; i++) {
@@ -4776,8 +4912,8 @@
       }
       const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
       weatherStatus.textContent = shown > 0
-        ? `Raggio 50 km · ${lbl} (${shown} aree con fenomeni)`
-        : `Raggio 50 km · ${lbl}: prevalentemente sereno`;
+        ? `Raggio 100 km · ${lbl} (${shown} aree con fenomeni)`
+        : `Raggio 100 km · ${lbl}: prevalentemente sereno`;
     }
 
     async function fetchWeather50km(force) {
@@ -4795,7 +4931,7 @@
       }
 
       weatherFetchInFlight = true;
-      weatherStatus.textContent = 'Caricamento meteo 50 km...';
+      weatherStatus.textContent = 'Caricamento meteo 100 km...';
       try {
         const pts = buildWeatherPoints(c.lat, c.lon);
         const lats = pts.map(p => p.lat.toFixed(3)).join(',');
