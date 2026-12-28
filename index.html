@@ -867,7 +867,6 @@
       line-height: 1.05; text-align: center;
       filter: drop-shadow(0 1px 3px rgba(0,0,0,0.95));
       pointer-events: none;
-      z-index: 650 !important;
     }
     .wx-ic-glyph { font-size: 18px; }
     .wx-ic-pill {
@@ -2633,10 +2632,7 @@
     // Stato Meteo 50 km (Open-Meteo Forecast API)
     let weatherEnabled = false;
     let weatherHourOffset = 0;
-    const weatherPane = map.createPane('weatherPane');
-    weatherPane.style.zIndex = '650';
-    weatherPane.style.pointerEvents = 'none';
-    let weatherLayer = L.layerGroup([], { pane: 'weatherPane' }).addTo(map);
+    let weatherLayer = L.layerGroup().addTo(map);
     let weatherDataCache = null;
     let weatherFetchInFlight = false;
     let weatherLastFetchTs = 0;
@@ -5586,13 +5582,12 @@
           `<span class="wx-ic-glyph">${icon}</span>` +
           `<span class="wx-ic-pill">${tempTxt} ${rainTxt}</span>`;
         const m = L.marker([item.lat, item.lon], {
-          pane: 'weatherPane',
-          zIndexOffset: 650,
+          zIndexOffset: 800,
           icon: L.divIcon({
             className: 'wx-icon-marker',
             html: htmlBadge,
-            iconSize: [96, 40],
-            iconAnchor: [48, 20]
+            iconSize: [96, 42],
+            iconAnchor: [48, 21]
           }),
           interactive: false
         });
@@ -5678,10 +5673,16 @@
       try {
         const { pts } = buildWeatherPointsForBounds(bounds, z);
         const targetPts = pts.slice(0, 15);
-        const results = await Promise.allSettled(targetPts.map(pt => fetchSingle(pt)));
         const collected = [];
-        for (const r of results) {
-          if (r.status === 'fulfilled' && r.value) collected.push(r.value);
+        for (let i = 0; i < targetPts.length; i += 5) {
+          const batch = targetPts.slice(i, i + 5);
+          const batchRes = await Promise.allSettled(batch.map(pt => fetchSingle(pt)));
+          for (const r of batchRes) {
+            if (r.status === 'fulfilled' && r.value) collected.push(r.value);
+          }
+          if (i + 5 < targetPts.length) {
+            await new Promise(ok => setTimeout(ok, 180));
+          }
         }
         if (!collected.length) {
           throw new Error('No collegamento');
