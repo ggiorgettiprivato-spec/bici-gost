@@ -1,9 +1,12 @@
 {
-  "version": 14,
-  "label": "v14",
+  "version": 15,
+  "label": "v15",
   "date": "2026-12-28",
-  "notes": "Schermata nera con orario, tempo trascorso e livello batteria",
+  "notes": "Blocco con cardio live, allarme beep FTP, grafico FC in Riepilogo e recupero cardiaco",
   "changes": [
-    "Schermata nera di risparmio batteria aggiornata con orario attuale, tempo trascorso dall'inizio dell'uscita e percentuale batteria (ove supportata dal browser)"
+    "Schermata di blocco: zona cardio live, battito e grafico FC in tempo reale.",
+    "Allarme beep di 1 s al superamento della soglia FTP stimata (con soglia e toggle in Profilo).",
+    "Grafico FC nel Riepilogo (selezionabile o sovrapponibile con + FC).",
+    "Recupero cardiaco (calo BPM nel primo minuto dopo salita o STOP) e FTP stimato indicativo."
   ]
 }

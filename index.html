@@ -571,6 +571,47 @@
       box-shadow: 0 2px 10px rgba(0,0,0,0.45);
       pointer-events: none;
     }
+    .lock-hr-box {
+      position: absolute;
+      top: calc(max(12px, env(safe-area-inset-top)) + 40px);
+      left: 12px; right: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: flex; flex-direction: column; gap: 6px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      pointer-events: none;
+    }
+    .lock-hr-box.alert {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45), 0 4px 18px rgba(0,0,0,0.65);
+    }
+    .lock-hr-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .lock-hr-bpm {
+      font-size: 20px; font-weight: 900; color: #fca5a5;
+    }
+    .lock-hr-zone {
+      font-size: 11.5px; font-weight: 800;
+      padding: 3px 8px; border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95); color: #f8fafc;
+      border: 1px solid #475569;
+    }
+    #lockHrCanvas {
+      width: 100%; height: 68px; display: block;
+      border-radius: 7px; background: rgba(2, 6, 23, 0.78);
+    }
+    .chart-overlay-chk {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700; color: #fca5a5;
+      cursor: pointer; user-select: none;
+    }
+    .chart-overlay-chk input { accent-color: #f43f5e; margin: 0; }
+    .sum-card.rec-card { display: none; }
+    .sum-card.rec-card.visible { display: block; }
     #unlockHoldBtn {
       position: relative; overflow: hidden;
       width: min(300px, 86vw);
@@ -1132,6 +1173,19 @@
         <span class="hr-status-val" id="hrProfileBpm">-- bpm</span>
       </div>
       <button id="btnHrProfile" class="ctrl btn-hr" type="button">❤️ Connetti Cardio</button>
+      <div class="form-grid" style="margin-top:4px;">
+        <div class="form-field">
+          <label for="inpFtpW">Soglia FTP stimata (W)</label>
+          <input id="inpFtpW" type="number" min="80" max="600" step="5" value="200">
+        </div>
+        <div class="form-field">
+          <label>Allarme soglia FTP</label>
+          <button id="ftpAlarmToggleBtn" class="switch-btn on" type="button" aria-pressed="true" style="width:100%;padding:10px 12px;">ON</button>
+        </div>
+        <div class="form-field full">
+          <span class="field-note">Emette un beep di 1 secondo quando la potenza stimata supera la soglia FTP (anti-spam 20 s).</span>
+        </div>
+      </div>
       <p class="panel-sub">Quando il cardio è attivo, le calorie usano il battito cardiaco (formula Keytel con il profilo <strong>Medio / Uomo / Donna</strong> impostato sopra, ideale in e-bike) e il Riepilogo calcola le <strong>5 fasi dell'uscita in %</strong>. Funziona su Android/PC con Chrome o Edge; su iPhone Safari non supporta Web Bluetooth (serve un browser come Bluefy).</p>
     </div>
   </section>
@@ -1193,6 +1247,14 @@
           <div class="lbl">FC massima</div>
           <div class="val" id="sumMaxHr">-- <span class="unit">bpm</span></div>
         </div>
+        <div class="sum-card" id="sumEstFtpCard">
+          <div class="lbl">FTP stimato</div>
+          <div class="val" id="sumEstFtp">-- <span class="unit">W</span></div>
+        </div>
+        <div class="sum-card rec-card" id="sumRecoveryCard">
+          <div class="lbl">Recupero 1 min</div>
+          <div class="val" id="sumRecovery">-- <span class="unit">bpm</span></div>
+        </div>
       </div>
 
       <div class="controls3">
@@ -1249,9 +1311,16 @@
     <div class="panel-box">
       <div class="chart-header">
         <h2 class="panel-title">Grafico del percorso</h2>
-        <div class="chart-toggle">
-          <button id="chartModeAlt" class="active" type="button">Altimetria</button>
-          <button id="chartModeSlp" type="button">Pendenza %</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <label class="chart-overlay-chk" title="Sovrapponi la curva del battito cardiaco">
+            <input id="chartOverlayHr" type="checkbox">
+            <span>+ FC</span>
+          </label>
+          <div class="chart-toggle">
+            <button id="chartModeAlt" class="active" type="button">Altimetria</button>
+            <button id="chartModeSlp" type="button">Pendenza %</button>
+            <button id="chartModeHr" type="button">FC bpm</button>
+          </div>
         </div>
       </div>
 
@@ -1401,11 +1470,15 @@
       <h2 class="panel-title">Cronologia modifiche</h2>
       <div class="guide-changelog">
         <div class="cl-item">
-          <strong>v14</strong> — Aggiornamento attuale:
+          <strong>v15</strong> — Aggiornamento attuale:
           <ul>
-            <li><strong>Schermata nera ampliata:</strong> aggiunti in alto <strong>orario attuale</strong>, <strong>tempo trascorso dall'inizio dell'uscita</strong> e <strong>livello della batteria</strong> (ove supportato dal browser).</li>
+            <li><strong>Blocco con cardio live:</strong> battito, zona cardio e grafico FC in tempo reale sulla schermata di blocco.</li>
+            <li><strong>Allarme soglia FTP:</strong> beep di 1 secondo quando la potenza stimata supera la soglia FTP impostata in Profilo.</li>
+            <li><strong>Grafico FC nel Riepilogo:</strong> curva battito selezionabile (<strong>FC bpm</strong>) o sovrapponibile (<strong>+ FC</strong>).</li>
+            <li><strong>Recupero cardiaco e FTP stimato:</strong> calo BPM nel primo minuto dopo salita o STOP e stima indicativa FTP.</li>
           </ul>
         </div>
+        <div class="cl-item"><strong>v14:</strong> Schermata nera con orario, tempo trascorso e livello batteria.</div>
         <div class="cl-item"><strong>v13:</strong> Finestra Novità all'apertura, Meteo 100 km, tempo schermo nero e potenza motore e-bike configurabili.</div>
         <div class="cl-item"><strong>v12:</strong> Demo su strada reale (OSRM), Replay percorsi salvati (2x/6x/12x/30x) e Meteo su Mappa.</div>
         <div class="cl-item"><strong>v11:</strong> Filtro live quota da mappa (Open-Meteo / Copernicus DEM 90 m) in Profilo con fallback automatico offline.</div>
@@ -1417,7 +1490,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v14 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v15 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1482,6 +1555,13 @@
   <!-- Overlay blocco tocchi anti-errore -->
   <div id="touchLockOverlay" aria-live="polite">
     <div class="lock-top-badge">🔒 Blocco attivo — tocchi e uscita protetti</div>
+    <div id="lockHrBox" class="lock-hr-box">
+      <div class="lock-hr-top">
+        <span class="lock-hr-bpm" id="lockHrBpm">❤️ -- bpm</span>
+        <span class="lock-hr-zone" id="lockHrZone">In attesa cardio</span>
+      </div>
+      <canvas id="lockHrCanvas"></canvas>
+    </div>
     <button id="unlockHoldBtn" type="button">
       <span id="unlockHoldFill"></span>
       <span id="unlockHoldText">Tieni premuto per sbloccare</span>
@@ -1527,14 +1607,17 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 14;
-    const APP_VERSION_LABEL = 'v14';
+    const APP_VERSION = 15;
+    const APP_VERSION_LABEL = 'v15';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Schermata nera di risparmio batteria aggiornata: aggiunti in alto l\'orario attuale, il tempo trascorso dall\'inizio dell\'uscita e il livello della batteria.'
+      'Schermata di blocco: zona cardio live, battito e grafico FC in tempo reale.',
+      'Allarme beep di 1 s al superamento della soglia FTP stimata (con soglia e toggle in Profilo).',
+      'Grafico FC nel Riepilogo (selezionabile o sovrapponibile con + FC).',
+      'Recupero cardiaco (calo BPM nel primo minuto dopo salita o STOP) e FTP stimato indicativo.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -2422,7 +2505,24 @@
 
     // Stato Riepilogo / Grafico
     let selectedSummaryKey = '__current__';
-    let chartMode = 'alt'; // 'alt' | 'slp'
+    let chartMode = 'alt'; // 'alt' | 'slp' | 'hr'
+    let chartOverlayHr = false;
+
+    const FTP_KEY = 'bici_ghost_ftp_w_v1';
+    const FTP_ALARM_KEY = 'bici_ghost_ftp_alarm_v1';
+    let ftpThresholdW = (function () {
+      try {
+        const v = Number(localStorage.getItem(FTP_KEY));
+        if (isFinite(v) && v >= 80 && v <= 600) return Math.round(v);
+      } catch (_) {}
+      return 200;
+    })();
+    let ftpAlarmEnabled = (function () {
+      try { return localStorage.getItem(FTP_ALARM_KEY) !== '0'; } catch (_) { return true; }
+    })();
+    let lastFtpBeepMs = 0;
+    let hrHistoryLive = [];
+    let stopRecoveryBpm = null;
     let currentChartRecords = [];
     let currentChartHoverIdx = null;
     let chartBounds = null;
@@ -2579,8 +2679,19 @@
     const sumBtnSave = document.getElementById('sumBtnSave');
     const sumBtnAction = document.getElementById('sumBtnAction');
     const sumBtnGpx = document.getElementById('sumBtnGpx');
+    const lockHrBox = document.getElementById('lockHrBox');
+    const lockHrBpm = document.getElementById('lockHrBpm');
+    const lockHrZone = document.getElementById('lockHrZone');
+    const lockHrCanvas = document.getElementById('lockHrCanvas');
+    const inpFtpW = document.getElementById('inpFtpW');
+    const ftpAlarmToggleBtn = document.getElementById('ftpAlarmToggleBtn');
+    const sumEstFtp = document.getElementById('sumEstFtp');
+    const sumRecoveryCard = document.getElementById('sumRecoveryCard');
+    const sumRecovery = document.getElementById('sumRecovery');
+    const chartOverlayHrChk = document.getElementById('chartOverlayHr');
     const chartModeAlt = document.getElementById('chartModeAlt');
     const chartModeSlp = document.getElementById('chartModeSlp');
+    const chartModeHr = document.getElementById('chartModeHr');
     const slopeChart = document.getElementById('slopeChart');
     const chartTooltip = document.getElementById('chartTooltip');
     const pctBlue = document.getElementById('pctBlue');
@@ -2832,17 +2943,175 @@
       return hr;
     }
 
+    let audioCtxRef = null;
+    function playFtpAlarmBeep1s() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtxRef) audioCtxRef = new AudioCtx();
+        if (audioCtxRef.state === 'suspended') audioCtxRef.resume().catch(() => {});
+        const now = audioCtxRef.currentTime;
+        const osc = audioCtxRef.createOscillator();
+        const gain = audioCtxRef.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1046.5, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + 0.03);
+        gain.gain.setValueAtTime(0.22, now + 0.92);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+        osc.connect(gain);
+        gain.connect(audioCtxRef.destination);
+        osc.start(now);
+        osc.stop(now + 1.02);
+      } catch (_) {}
+    }
+
+    function hrZoneLabel(hr) {
+      if (!hr || hr < 40) return 'In attesa cardio';
+      const pct = (hr / getRefMaxHr(profile)) * 100;
+      if (pct >= 90) return 'Z5 · Estremo';
+      if (pct >= 80) return 'Z4 · Anaerobico';
+      if (pct >= 70) return 'Z3 · Aerobico';
+      if (pct >= 60) return 'Z2 · Grassi';
+      return 'Z1 · Riscaldamento';
+    }
+
+    function drawLockHrChart() {
+      if (!lockHrCanvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = lockHrCanvas.clientWidth || 300;
+      const h = lockHrCanvas.clientHeight || 68;
+      if (lockHrCanvas.width !== Math.round(w * dpr) || lockHrCanvas.height !== Math.round(h * dpr)) {
+        lockHrCanvas.width = Math.round(w * dpr);
+        lockHrCanvas.height = Math.round(h * dpr);
+      }
+      const ctx = lockHrCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const vals = hrHistoryLive;
+      if (!vals || vals.length < 2) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Grafico battito in tempo reale...', w / 2, h / 2);
+        return;
+      }
+      const minV = Math.max(40, Math.min(...vals) - 5);
+      const maxV = Math.max(minV + 15, Math.max(...vals) + 5);
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i < vals.length; i++) {
+        const x = (i / (vals.length - 1)) * (w - 8) + 4;
+        const y = h - 6 - ((vals[i] - minV) / (maxV - minV)) * (h - 14);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function updateLockHrUI(isAlert) {
+      if (!touchLocked || !lockHrBpm || !lockHrZone) return;
+      const liveBpm = getLiveHrBpm();
+      lockHrBpm.textContent = liveBpm > 0 ? `❤️ ${liveBpm} bpm` : '❤️ -- bpm';
+      lockHrZone.textContent = hrZoneLabel(liveBpm);
+      if (lockHrBox) lockHrBox.classList.toggle('alert', !!isAlert);
+      drawLockHrChart();
+    }
+
+    function estimateRiderPowerW(speedKmh, slopePct, p) {
+      const prof = p || profile;
+      const bt = normalizeBikeType(prof.bikeType);
+      if (bt === 'ebike') return 0;
+      const bp = bikeParams(bt);
+      const m = prof.personWeightKg + prof.bikeWeightKg;
+      const v = Math.max(0, Number(speedKmh) || 0) / 3.6;
+      if (v < 1.5) return 0;
+      const theta = Math.atan((Number(slopePct) || 0) / 100);
+      const pRoll = bp.crr * m * 9.81 * v * Math.cos(theta);
+      const pGrav = m * 9.81 * v * Math.sin(theta);
+      const pAero = 0.5 * 1.225 * bp.cda * v * v * v;
+      return Math.max(0, Math.min(1100, (pRoll + pGrav + pAero) / 0.96));
+    }
+
+    function computeEstimatedFtpW(recs, p) {
+      const prof = p || profile;
+      if (normalizeBikeType(prof.bikeType) === 'ebike' || !Array.isArray(recs) || recs.length < 10) return 0;
+      const powers = [];
+      for (const r of recs) {
+        const pw = estimateRiderPowerW(r.spd, r.slp, prof);
+        if (pw > 20) powers.push(pw);
+      }
+      if (powers.length < 10) return 0;
+      const win = Math.min(powers.length, 1200);
+      let sum = 0, bestAvg = 0;
+      for (let i = 0; i < powers.length; i++) {
+        sum += powers[i];
+        if (i >= win) sum -= powers[i - win];
+        if (i >= win - 1) {
+          const avg = sum / win;
+          if (avg > bestAvg) bestAvg = avg;
+        }
+      }
+      if (bestAvg <= 0) {
+        powers.sort((a, b) => b - a);
+        const topN = Math.max(1, Math.floor(powers.length * 0.25));
+        let s = 0;
+        for (let i = 0; i < topN; i++) s += powers[i];
+        bestAvg = s / topN;
+      }
+      return Math.round(bestAvg * 0.95);
+    }
+
+    function computeHeartRecoveryDrop(recs) {
+      if (!Array.isArray(recs) || recs.length < 5) return null;
+      let bestClimbDrop = null;
+      for (let i = 0; i < recs.length; i++) {
+        const hr0 = Number(recs[i].hr) || 0;
+        if (hr0 < 40 || (Number(recs[i].slp) || 0) < 5) continue;
+        let minAfter = hr0;
+        for (let j = i + 1; j < recs.length && (recs[j].s - recs[i].s) <= 60; j++) {
+          const hrj = Number(recs[j].hr) || 0;
+          if (hrj >= 40 && hrj < minAfter) minAfter = hrj;
+        }
+        const drop = hr0 - minAfter;
+        if (drop > 0 && (bestClimbDrop === null || drop > bestClimbDrop)) bestClimbDrop = drop;
+      }
+      if (bestClimbDrop !== null) return { drop: Math.round(bestClimbDrop), src: 'salita' };
+
+      let tailPeak = 0;
+      const lastS = recs[recs.length - 1].s;
+      for (let i = recs.length - 1; i >= 0 && (lastS - recs[i].s) <= 30; i--) {
+        const h = Number(recs[i].hr) || 0;
+        if (h > tailPeak) tailPeak = h;
+      }
+      if (tailPeak >= 40 && stopRecoveryBpm && stopRecoveryBpm.minHr) {
+        const drop = tailPeak - stopRecoveryBpm.minHr;
+        if (drop > 0) return { drop: Math.round(drop), src: 'STOP' };
+      }
+      return null;
+    }
+
     function onHrCharacteristicValueChanged(ev) {
       const hr = parseHrMeasurement(ev.target.value);
       if (hr === null) return;
       currentHr = hr;
       lastHrTs = Date.now();
+      hrHistoryLive.push(hr);
+      if (hrHistoryLive.length > 90) hrHistoryLive.shift();
       if (state === 'recording') {
         hrSum += hr;
         hrCount++;
         if (hr > maxHr) maxHr = hr;
+      } else if (state === 'idle' && stopRecoveryBpm && (Date.now() - stopRecoveryBpm.stopTs) <= 65000) {
+        if (stopRecoveryBpm.minHr === null || hr < stopRecoveryBpm.minHr) {
+          stopRecoveryBpm.minHr = hr;
+        }
       }
       updateHrUI();
+      updateLockHrUI(false);
     }
 
     function onHrDisconnected() {
@@ -2928,6 +3197,7 @@
     function enterTouchLock() {
       touchLocked = true;
       touchLockOverlay.classList.add('active');
+      updateLockHrUI(false);
       btnLock.classList.add('locked');
       btnLock.textContent = '🔒 Bloccato';
       ensureBackGuard();
@@ -3645,6 +3915,18 @@
       if (curHr >= 40 && curHr <= 230) hrCalSec += 1;
       totalCalories += calcKcalDelta(1, curSpd, currentSlope, profile, curHr);
 
+      const estPowNow = estimateRiderPowerW(curSpd, currentSlope, profile);
+      const ftpExceeded = ftpAlarmEnabled && normalizeBikeType(profile.bikeType) !== 'ebike' && estPowNow > ftpThresholdW;
+      if (ftpExceeded) {
+        const nowMs = Date.now();
+        if (nowMs - lastFtpBeepMs >= 20000) {
+          lastFtpBeepMs = nowMs;
+          playFtpAlarmBeep1s();
+          setStatus(`⚠️ Soglia FTP superata (${Math.round(estPowNow)} W > ${ftpThresholdW} W)`);
+        }
+      }
+      if (touchLocked) updateLockHrUI(ftpExceeded);
+
       if (currentFix) {
         records.push({
           s: elapsedSec,
@@ -3779,7 +4061,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v14" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v15" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -4114,6 +4396,13 @@
         sumAvgHr.innerHTML = `${s.avgHr > 0 ? Math.round(s.avgHr) : '--'} <span class="unit">bpm</span>`;
         sumMaxHr.innerHTML = `${s.maxHr > 0 ? Math.round(s.maxHr) : '--'} <span class="unit">bpm</span>`;
       }
+      const estFtp = computeEstimatedFtpW(data.records, p);
+      sumEstFtp.innerHTML = estFtp > 0 ? `${estFtp} <span class="unit">W</span>` : `-- <span class="unit">W</span>`;
+      const rec = computeHeartRecoveryDrop(data.records);
+      sumRecoveryCard.classList.toggle('visible', !!rec);
+      if (rec) {
+        sumRecovery.innerHTML = `-${rec.drop} <span class="unit">bpm (${rec.src})</span>`;
+      }
 
       const dateTxt = s.date ? `${s.date.replace('_', ' ')} · ` : '';
       const calSrcTxt = (s.hrCalPct && s.hrCalPct >= 95)
@@ -4224,6 +4513,13 @@
         const span = Math.max(16, rawMax - rawMin);
         minY = rawMin - span * 0.12;
         maxY = rawMax + span * 0.15;
+      } else if (chartMode === 'hr') {
+        yVals = recs.map(r => r.hr || 0);
+        const validHr = yVals.filter(v => v >= 40);
+        const rawMin = validHr.length ? Math.min(...validHr) : 50;
+        const rawMax = validHr.length ? Math.max(...validHr) : 180;
+        minY = Math.max(35, Math.floor(rawMin - 8));
+        maxY = Math.min(220, Math.ceil(rawMax + 8));
       } else {
         yVals = recs.map(r => r.slp || 0);
         const rawMin = Math.min(...yVals);
@@ -4256,7 +4552,7 @@
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        const lbl = chartMode === 'alt' ? `${Math.round(val)} m` : `${Math.round(val)}%`;
+        const lbl = chartMode === 'alt' ? `${Math.round(val)} m` : (chartMode === 'hr' ? `${Math.round(val)}` : `${Math.round(val)}%`);
         ctx.fillText(lbl, padL - 6, py);
       }
 
@@ -4316,11 +4612,34 @@
         const x1 = xToPx(distArr[i - 1]), y1 = yToPx(yVals[i - 1]);
         const x2 = xToPx(distArr[i]),     y2 = yToPx(yVals[i]);
         const col = slopeBand(recs[i].slp);
-        ctx.strokeStyle = col.line;
+        ctx.strokeStyle = chartMode === 'hr' ? '#f43f5e' : col.line;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
         ctx.stroke();
+      }
+      if (chartOverlayHr && chartMode !== 'hr') {
+        const hrs = recs.map(r => Number(r.hr) || 0);
+        const valid = hrs.filter(v => v >= 40);
+        if (valid.length >= 2) {
+          const hMin = Math.max(35, Math.min(...valid) - 8);
+          const hMax = Math.min(220, Math.max(...valid) + 8);
+          ctx.save();
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < recs.length; i++) {
+            const hVal = hrs[i];
+            if (hVal < 40) { started = false; continue; }
+            const hx = xToPx(distArr[i]);
+            const hy = padT + plotH - ((hVal - hMin) / Math.max(1, hMax - hMin)) * plotH;
+            if (!started) { ctx.moveTo(hx, hy); started = true; }
+            else ctx.lineTo(hx, hy);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       // Cursore touch / hover
@@ -4393,8 +4712,46 @@
       chartMode = 'slp';
       chartModeSlp.classList.add('active');
       chartModeAlt.classList.remove('active');
+      if (chartModeHr) chartModeHr.classList.remove('active');
       drawSlopeChart();
     });
+    if (chartModeHr) {
+      chartModeHr.addEventListener('click', () => {
+        chartMode = 'hr';
+        chartModeAlt.classList.remove('active');
+        chartModeSlp.classList.remove('active');
+        chartModeHr.classList.add('active');
+        drawSlopeChart();
+      });
+    }
+    if (chartOverlayHrChk) {
+      chartOverlayHrChk.addEventListener('change', () => {
+        chartOverlayHr = !!chartOverlayHrChk.checked;
+        drawSlopeChart();
+      });
+    }
+    if (inpFtpW) {
+      inpFtpW.value = ftpThresholdW;
+      inpFtpW.addEventListener('change', () => {
+        const v = Math.max(80, Math.min(600, Math.round(Number(inpFtpW.value) || 200)));
+        ftpThresholdW = v;
+        inpFtpW.value = v;
+        try { localStorage.setItem(FTP_KEY, String(v)); } catch (_) {}
+      });
+    }
+    if (ftpAlarmToggleBtn) {
+      const renderFtpAlarm = () => {
+        ftpAlarmToggleBtn.classList.toggle('on', ftpAlarmEnabled);
+        ftpAlarmToggleBtn.textContent = ftpAlarmEnabled ? 'ON' : 'OFF';
+        ftpAlarmToggleBtn.setAttribute('aria-pressed', ftpAlarmEnabled ? 'true' : 'false');
+      };
+      renderFtpAlarm();
+      ftpAlarmToggleBtn.addEventListener('click', () => {
+        ftpAlarmEnabled = !ftpAlarmEnabled;
+        try { localStorage.setItem(FTP_ALARM_KEY, ftpAlarmEnabled ? '1' : '0'); } catch (_) {}
+        renderFtpAlarm();
+      });
+    }
 
     rideSelector.addEventListener('change', () => {
       selectedSummaryKey = rideSelector.value;
@@ -4652,6 +5009,9 @@
 
     btnStop.addEventListener('click', () => {
       state = 'idle';
+      if (currentHr && currentHr >= 40) {
+        stopRecoveryBpm = { peakHr: currentHr, stopTs: Date.now(), minHr: currentHr };
+      }
       if (timerId) { clearInterval(timerId); timerId = null; }
       releaseWakeLock();
       stopPowerSaverCycle();
