@@ -1,9 +1,9 @@
 {
-  "version": 47,
-  "label": "v47",
+  "version": 48,
+  "label": "v48",
   "date": "2026-12-29",
-  "notes": "Blocco v47: scritte bianche su nero per cardio",
+  "notes": "Risparmio energia v48: cardio in bianco su nero",
   "changes": [
-    "Blocco v47: scritte bianche su sfondo nero per battiti, batteria fascia e zona cardio nella schermata di blocco."
+    "Risparmio energia v48: aggiunta riga cardio dedicata (BPM e batteria fascia) in bianco su nero dentro #powerSaverOverlay."
   ]
 }
