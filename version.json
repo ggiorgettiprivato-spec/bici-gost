@@ -1,9 +1,9 @@
 {
-  "version": 28,
-  "label": "v28",
+  "version": 29,
+  "label": "v29",
   "date": "2026-12-29",
-  "notes": "Hotfix v28: sbloccata mappa e tasti su griglia meteo fissa 90 km (passo 15 km)",
+  "notes": "Hotfix v29: rimossa chiusura doppia nel blocco meteo",
   "changes": [
-    "Hotfix v28: rimossa chiusura doppia }); che bloccava mappa e tasti in v27, mantenuta la griglia meteo fissa 90 km (passo 15 km) con temperatura e pioggia."
+    "Hotfix v29: rimossa chiusura doppia }); nel blocco meteo che bloccava l'inizializzazione di mappa e pulsanti."
   ]
 }
