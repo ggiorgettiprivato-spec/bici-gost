@@ -465,30 +465,6 @@
       color: #ffffff;
       line-height: 1.1;
     }
-    .ps-hr-bar {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      font-size: clamp(16px, 4.4vw, 24px);
-      font-weight: 800;
-      color: #ffffff;
-      font-variant-numeric: tabular-nums;
-    }
-    #psHrChart {
-      width: 100%;
-      max-width: 440px;
-      height: clamp(54px, 9vh, 84px);
-      display: block;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-    }
 
     /* Banner nuova versione / aggiornamento automatico */
     #updateBanner {
@@ -620,14 +596,16 @@
     }
     .lock-hr-box {
       position: relative;
-      width: min(320px, 88vw);
-      margin: 64px auto auto;
+      width: 100%;
+      max-width: 420px;
+      margin: 56px auto auto;
       z-index: 1510;
-      background: rgba(15, 23, 42, 0.96);
+      min-height: 136px;
+      background: rgba(15, 23, 42, 0.97);
       border: 1.5px solid rgba(248, 113, 113, 0.9);
-      border-radius: 16px;
-      padding: 14px 18px;
-      display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
       box-shadow: 0 8px 26px rgba(0,0,0,0.7);
       pointer-events: none;
     }
@@ -863,20 +841,9 @@
       background: #38bdf8; border-color: #38bdf8; color: #082f49;
     }
     .wx-icon-marker {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      line-height: 1.05; text-align: center;
-      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.95));
+      font-size: 22px; line-height: 1; text-align: center;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.85));
       pointer-events: none;
-    }
-    .wx-ic-glyph { font-size: 18px; }
-    .wx-ic-pill {
-      display: inline-flex; align-items: center; gap: 3px;
-      font-size: 9.5px; font-weight: 800; color: #f8fafc;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(56, 189, 248, 0.75);
-      border-radius: 999px; padding: 1px 5px; margin-top: 1px;
-      white-space: nowrap;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.65);
     }
 
     /* Pannello Riproduzione (Replay) percorso salvato */
@@ -1009,7 +976,7 @@
       <button id="weatherBtn" type="button">☁️ Meteo</button>
       <div id="weatherBar">
         <div class="wx-top">
-          <span id="weatherStatus">Raggio 90 km (9 punti · v32)</span>
+          <span id="weatherStatus">Raggio 100 km (Open-Meteo)</span>
           <button id="weatherRefreshBtn" class="rpl-close" type="button">Aggiorna</button>
         </div>
         <div class="wx-btns">
@@ -1564,7 +1531,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v33 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v34 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1603,12 +1570,6 @@
         <span class="ps-top-val" id="psBattery">--%</span>
       </div>
     </div>
-    <div class="ps-hr-bar" id="psHrBar">
-      <span id="psHrBpm">❤️ -- bpm</span>
-      <span style="opacity:.45;">·</span>
-      <span id="psHrBat">Bat --%</span>
-    </div>
-    <canvas id="psHrChart" aria-label="Grafico battito cardiaco"></canvas>
     <div class="ps-metric">
       <div class="ps-label">Velocità</div>
       <div class="ps-value-wrap">
@@ -1636,8 +1597,12 @@
   <div id="touchLockOverlay" aria-live="polite">
     <div class="lock-top-badge">🔒 Blocco attivo — tocchi e uscita protetti</div>
     <div id="lockHrBox" class="lock-hr-box">
-      <span class="lock-hr-bpm" id="lockHrBpm" style="font-size:24px;">❤️ -- bpm</span>
-      <span class="lock-hr-bat" id="lockHrBat" style="font-size:14px;padding:4px 10px;">Bat --%</span>
+      <div class="lock-hr-top">
+        <span class="lock-hr-bpm" id="lockHrBpm">❤️ -- bpm</span>
+        <span class="lock-hr-bat" id="lockHrBat">Bat --%</span>
+        <span class="lock-hr-zone" id="lockHrZone">In attesa cardio</span>
+      </div>
+      <canvas id="lockHrCanvas"></canvas>
     </div>
     <button id="unlockHoldBtn" type="button">
       <span id="unlockHoldFill"></span>
@@ -1684,14 +1649,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 33;
-    const APP_VERSION_LABEL = 'v33';
+    const APP_VERSION = 34;
+    const APP_VERSION_LABEL = 'v34';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Hotfix v33: rimossa chiusura doppia }); nel blocco meteo che bloccava mappa e pulsanti in v32.'
+      'Meteo v34: ripristinata la logica meteo della v16 (13 punti su anelli 50/100 km, icone essenziali, niente doppie chiusure).'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -2598,11 +2563,6 @@
     let lastFtpBeepMs = 0;
     let hrHistoryLive = [];
     let hrBatteryPct = null;
-    const HR_DEVICE_KEY = 'bici_ghost_hr_device_v1';
-    let hrSavedName = (function () {
-      try { return localStorage.getItem(HR_DEVICE_KEY) || ''; } catch (_) { return ''; }
-    })();
-    let hrAutoReconnectTried = false;
     let stopRecoveryBpm = null;
     let currentChartRecords = [];
     let currentChartHoverIdx = null;
@@ -3012,14 +2972,6 @@
         hrProfileBpm.textContent = '-- bpm';
         hrProfileBpm.classList.remove('live');
       }
-      if (saverActive) {
-        const psHrBpm = document.getElementById('psHrBpm');
-        const psHrBat = document.getElementById('psHrBat');
-        const shownBpm = liveBpm > 0 ? liveBpm : (hrHistoryLive.length ? hrHistoryLive[hrHistoryLive.length - 1] : 0);
-        if (psHrBpm) psHrBpm.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
-        if (psHrBat) psHrBat.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
-        drawPowerSaverHrChart();
-      }
     }
 
     function parseHrMeasurement(dataView) {
@@ -3101,15 +3053,18 @@
     }
 
     function updateLockHrUI(isAlert) {
-      const bpmEl = document.getElementById('lockHrBpm');
-      const batEl = document.getElementById('lockHrBat');
-      const boxEl = document.getElementById('lockHrBox');
-      if (!bpmEl || !batEl) return;
+      if (!touchLocked || !lockHrBpm || !lockHrZone) return;
       const liveBpm = getLiveHrBpm();
       const shownBpm = liveBpm > 0 ? liveBpm : (hrHistoryLive.length ? hrHistoryLive[hrHistoryLive.length - 1] : 0);
-      bpmEl.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
-      batEl.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
-      if (boxEl) boxEl.classList.toggle('alert', !!isAlert);
+      lockHrBpm.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
+      const batEl = document.getElementById('lockHrBat');
+      if (batEl) {
+        batEl.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
+      }
+      lockHrZone.textContent = hrZoneLabel(liveBpm);
+      if (lockHrBox) lockHrBox.classList.toggle('alert', !!isAlert);
+      drawLockHrChart();
+      requestAnimationFrame(() => drawLockHrChart());
     }
 
     function estimateRiderPowerW(speedKmh, slopePct, p) {
@@ -3218,69 +3173,6 @@
       setStatus('Cardiofrequenzimetro disconnesso');
     }
 
-    async function connectToHrDevice(device) {
-      if (!device) return false;
-      if (hrDevice && hrDevice !== device) {
-        try { hrDevice.removeEventListener('gattserverdisconnected', onHrDisconnected); } catch (_) {}
-      }
-      hrDevice = device;
-      hrDevice.removeEventListener('gattserverdisconnected', onHrDisconnected);
-      hrDevice.addEventListener('gattserverdisconnected', onHrDisconnected);
-
-      const server = await hrDevice.gatt.connect();
-      const service = await server.getPrimaryService('heart_rate');
-      const ch = await service.getCharacteristic('heart_rate_measurement');
-      await ch.startNotifications();
-      ch.removeEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged);
-      ch.addEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged);
-
-      hrBatteryPct = null;
-      try {
-        const batSvc = await server.getPrimaryService('battery_service');
-        const batCh = await batSvc.getCharacteristic('battery_level');
-        const batVal = await batCh.readValue();
-        hrBatteryPct = batVal.getUint8(0);
-        try {
-          await batCh.startNotifications();
-          batCh.addEventListener('characteristicvaluechanged', ev => {
-            hrBatteryPct = ev.target.value.getUint8(0);
-            updateHrUI();
-            updateLockHrUI(false);
-          });
-        } catch (_) {}
-      } catch (_) {
-        hrBatteryPct = null;
-      }
-
-      hrCharacteristic = ch;
-      hrConnected = true;
-      currentHr = null;
-      lastHrTs = 0;
-      hrSavedName = hrDevice.name || hrSavedName || 'TICKR FIT';
-      try { localStorage.setItem(HR_DEVICE_KEY, hrSavedName); } catch (_) {}
-      updateHrUI();
-      updateLockHrUI(false);
-      setStatus(`Cardio connesso: ${hrSavedName}`);
-      return true;
-    }
-
-    async function tryAutoReconnectHr() {
-      if (hrConnected || hrAutoReconnectTried) return;
-      if (!window.isSecureContext || !navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return;
-      hrAutoReconnectTried = true;
-      try {
-        const devices = await navigator.bluetooth.getDevices();
-        if (!devices || !devices.length) return;
-        const target = devices.find(d => hrSavedName && d.name === hrSavedName)
-          || devices.find(d => d.name && /tickr|polar|wahoo|garmin|coospo|magene/i.test(d.name))
-          || devices[0];
-        if (!target) return;
-        await connectToHrDevice(target);
-      } catch (_) {
-        // Silenzioso: se il sensore è spento o il browser richiede un tap, l'utente può premere Connetti Cardio
-      }
-    }
-
     async function toggleHrConnection() {
       if (hrConnected && hrDevice) {
         try {
@@ -3303,10 +3195,42 @@
       try {
         setStatus('Ricerca sensore cardio BLE...');
         const device = await navigator.bluetooth.requestDevice({
-          filters: [{ services: ['heart_rate'] }, { namePrefix: 'TICKR' }],
-          optionalServices: ['battery_service', 'device_information']
+          filters: [{ services: ['heart_rate'] }],
+          optionalServices: ['battery_service']
         });
-        await connectToHrDevice(device);
+        if (hrDevice) {
+          try { hrDevice.removeEventListener('gattserverdisconnected', onHrDisconnected); } catch (_) {}
+        }
+        hrDevice = device;
+        hrDevice.addEventListener('gattserverdisconnected', onHrDisconnected);
+
+        const server = await hrDevice.gatt.connect();
+        const service = await server.getPrimaryService('heart_rate');
+        const ch = await service.getCharacteristic('heart_rate_measurement');
+        await ch.startNotifications();
+        ch.addEventListener('characteristicvaluechanged', onHrCharacteristicValueChanged);
+
+        try {
+          const batSvc = await server.getPrimaryService('battery_service');
+          const batCh = await batSvc.getCharacteristic('battery_level');
+          const batVal = await batCh.readValue();
+          hrBatteryPct = batVal.getUint8(0);
+          batCh.startNotifications().then(() => {
+            batCh.addEventListener('characteristicvaluechanged', ev => {
+              hrBatteryPct = ev.target.value.getUint8(0);
+              updateHrUI();
+              updateLockHrUI(false);
+            });
+          }).catch(() => {});
+        } catch (_) {
+          hrBatteryPct = null;
+        }
+        hrCharacteristic = ch;
+        hrConnected = true;
+        currentHr = null;
+        lastHrTs = 0;
+        updateHrUI();
+        setStatus(`Cardio connesso: ${hrDevice.name || 'sensore BLE'}`);
       } catch (err) {
         const msg = err && err.name === 'NotFoundError'
           ? 'Selezione cardio annullata'
@@ -3444,43 +3368,6 @@
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
-    function drawPowerSaverHrChart() {
-      const c = document.getElementById('psHrChart');
-      if (!c) return;
-      const w = Math.max(200, c.clientWidth || 320);
-      const h = Math.max(48, c.clientHeight || 68);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      c.width = Math.round(w * dpr);
-      c.height = Math.round(h * dpr);
-      const ctx = c.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-
-      const vals = hrHistoryLive;
-      if (!vals || vals.length < 2) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.font = '600 12px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(hrConnected ? 'In attesa dei primi BPM...' : 'Grafico FC (cardio non connesso)', w / 2, h / 2);
-        return;
-      }
-      const minV = Math.max(40, Math.min(...vals) - 5);
-      const maxV = Math.max(minV + 15, Math.max(...vals) + 5);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.4;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      for (let i = 0; i < vals.length; i++) {
-        const x = (i / (vals.length - 1)) * (w - 10) + 5;
-        const y = h - 7 - ((vals[i] - minV) / (maxV - minV)) * (h - 16);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-
     function updatePowerSaverValues() {
       if (psClock) psClock.textContent = fmtClockNow();
       if (psTime) psTime.textContent = fmtTime(elapsedSec);
@@ -3488,13 +3375,6 @@
         if (batteryManager) batteryPctText = formatBatteryStatus(batteryManager);
         psBattery.textContent = batteryPctText;
       }
-      const psHrBpm = document.getElementById('psHrBpm');
-      const psHrBat = document.getElementById('psHrBat');
-      const liveBpm = getLiveHrBpm();
-      const shownBpm = liveBpm > 0 ? liveBpm : (hrHistoryLive.length ? hrHistoryLive[hrHistoryLive.length - 1] : 0);
-      if (psHrBpm) psHrBpm.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
-      if (psHrBat) psHrBat.textContent = (hrConnected && hrBatteryPct !== null) ? `Bat ${hrBatteryPct}%` : 'Bat --%';
-      drawPowerSaverHrChart();
       const spd = currentFix ? currentFix.speedKmh : 0;
       psSpeed.textContent = spd.toFixed(1);
       psSlope.textContent = `${fmtSlopeInt(currentSlope)}`;
@@ -4245,7 +4125,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v33" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v34" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5495,7 +5375,7 @@
       });
     });
 
-    // --- Meteo raggio 90 km, diagnostica e fallback (v32) ---
+    // --- Meteo nel raggio di 100 km (Open-Meteo Forecast API, base v16) ---
     function weatherCodeToIcon(code) {
       const c = Number(code);
       if (c >= 95) return '⛈️';
@@ -5503,220 +5383,98 @@
       if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return '🌧️';
       if (c === 3 || c === 45 || c === 48) return '☁️';
       if (c === 2) return '⛅';
+      if (c === 0 || c === 1) return '☀️';
       return '☀️';
     }
 
-    let weatherMarkersLayer = L.layerGroup().addTo(map);
-    weatherLayer = weatherMarkersLayer;
-
-    function buildFixed90kmGrid(center) {
-      const stepM = 30000;
+    function buildWeatherPoints(centerLat, centerLon) {
+      const pts = [{ lat: centerLat, lon: centerLon }];
       const mPerLat = 111320;
-      const mPerLon = 111320 * Math.max(0.25, Math.cos(center.lat * Math.PI / 180));
-      const dLat = stepM / mPerLat;
-      const dLon = stepM / mPerLon;
-      const pts = [];
-      for (let i = -1; i <= 1; i++) {
-        for (let j = -1; j <= 1; j++) {
-          pts.push({ lat: center.lat + i * dLat, lon: center.lon + j * dLon });
+      const mPerLon = 111320 * Math.max(0.25, Math.cos(centerLat * Math.PI / 180));
+      const rings = [
+        { r: 50000, count: 4, shift: 0 },
+        { r: 100000, count: 8, shift: Math.PI / 8 }
+      ];
+      for (const ring of rings) {
+        for (let i = 0; i < ring.count; i++) {
+          const ang = ring.shift + (2 * Math.PI * i) / ring.count;
+          pts.push({
+            lat: centerLat + (ring.r * Math.sin(ang)) / mPerLat,
+            lon: centerLon + (ring.r * Math.cos(ang)) / mPerLon
+          });
         }
       }
       return pts;
     }
 
-    function pickForecastHourIndex(hourly, offset) {
-      if (!hourly || !Array.isArray(hourly.time) || !hourly.time.length) return 0;
-      const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      const prefix = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}`;
-      let idx = hourly.time.findIndex(t => typeof t === 'string' && t.startsWith(prefix));
-      if (idx < 0) idx = 0;
-      return Math.max(0, Math.min(hourly.time.length - 1, idx + (offset || 0)));
-    }
-
-    function fetchJsonpWx(url, timeoutMs) {
-      return new Promise((resolve, reject) => {
-        const cbName = '__wx32Cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
-        const script = document.createElement('script');
-        const sep = url.includes('?') ? '&' : '?';
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error('timeout JSONP'));
-        }, timeoutMs || 7000);
-        function cleanup() {
-          clearTimeout(timer);
-          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
-          if (script.parentNode) script.parentNode.removeChild(script);
-        }
-        window[cbName] = data => {
-          cleanup();
-          resolve(data);
-        };
-        script.onerror = () => {
-          cleanup();
-          reject(new Error('blocco rete/DNS'));
-        };
-        script.src = `${url}${sep}callback=${cbName}`;
-        document.body.appendChild(script);
-      });
-    }
-
     function renderWeatherIcons() {
-      weatherMarkersLayer.clearLayers();
-      if (!weatherEnabled) return;
-      const offTxt = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
-
-      if (!weatherDataCache || !weatherDataCache.length) {
-        weatherStatus.textContent = 'No collegamento';
-        return;
-      }
-
-      let count = 0;
-      for (const entry of weatherDataCache) {
-        const icon = weatherCodeToIcon(entry.code);
-        const tempTxt = (entry.temp !== null && entry.temp !== undefined && isFinite(Number(entry.temp)))
-          ? `${Math.round(Number(entry.temp))}°`
-          : '--°';
-        const prob = Math.round(Number(entry.prob) || 0);
-        const mm = Number(entry.precip) || 0;
-        const rainTxt = mm > 0.05 ? `💧${prob}%·${mm.toFixed(1)}` : `💧${prob}%`;
-        const htmlBadge =
-          `<span class="wx-ic-glyph">${icon}</span>` +
-          `<span class="wx-ic-pill">${tempTxt} ${rainTxt}</span>`;
-
-        const marker = L.marker([entry.lat, entry.lon], {
-          zIndexOffset: 900,
+      weatherLayer.clearLayers();
+      if (!weatherEnabled || !weatherDataCache || !weatherDataCache.length) return;
+      let shown = 0;
+      for (const item of weatherDataCache) {
+        const codes = item.codes || [];
+        const code = codes[weatherHourOffset];
+        const icon = weatherCodeToIcon(code);
+        if (!icon) continue;
+        const m = L.marker([item.lat, item.lon], {
           icon: L.divIcon({
             className: 'wx-icon-marker',
-            html: htmlBadge,
-            iconSize: [96, 42],
-            iconAnchor: [48, 21]
+            html: icon,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
           }),
           interactive: false
         });
-        weatherMarkersLayer.addLayer(marker);
-        count++;
+        weatherLayer.addLayer(m);
+        shown++;
       }
-
-      if (!map.hasLayer(weatherMarkersLayer)) {
-        weatherMarkersLayer.addTo(map);
+      if (!map.hasLayer(weatherLayer)) {
+        weatherLayer.addTo(map);
       }
-      weatherStatus.textContent = count > 0
-        ? `Meteo ${count} pt · ${offTxt}`
-        : 'No collegamento';
+      const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
+      weatherStatus.textContent = shown > 0
+        ? `Raggio 100 km · ${lbl} (${shown} aree)`
+        : `Raggio 100 km · ${lbl}: sole`;
     }
 
     async function fetchWeather50km(force) {
       if (!weatherEnabled || weatherFetchInFlight) return;
       if (navigator.onLine === false) {
-        weatherDataCache = null;
-        weatherMarkersLayer.clearLayers();
-        weatherStatus.textContent = 'No collegamento (offline)';
+        weatherStatus.textContent = 'Offline: meteo non disponibile';
         return;
       }
-
-      const center = currentFix ? { lat: currentFix.lat, lon: currentFix.lon } : map.getCenter();
+      const c = currentFix ? { lat: currentFix.lat, lon: currentFix.lon } : map.getCenter();
       const now = Date.now();
-      if (!force && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000 && weatherDataCache && weatherDataCache.length) {
+      if (!force && weatherLastFetchTs && (now - weatherLastFetchTs) < 15 * 60 * 1000 &&
+          weatherLastCenter && distMeters(weatherLastCenter.lat, weatherLastCenter.lon, c.lat, c.lon) < 8000) {
         renderWeatherIcons();
         return;
       }
 
       weatherFetchInFlight = true;
-      weatherStatus.textContent = 'Aggiornamento meteo (9 punti)...';
-
-      const pts = buildFixed90kmGrid(center);
-      const collected = [];
-      let lastErr = '';
-
-      const parseEntry = (entry, fallbackPt) => {
-        if (!entry || entry.error) {
-          if (entry && entry.reason) lastErr = String(entry.reason);
-          return null;
-        }
-        const h = entry.hourly || {};
-        const idx = pickForecastHourIndex(h, weatherHourOffset);
-        const codes = Array.isArray(h.weather_code) ? h.weather_code : [];
-        const temps = Array.isArray(h.temperature_2m) ? h.temperature_2m : [];
-        const probs = Array.isArray(h.precipitation_probability) ? h.precipitation_probability : [];
-        const precips = Array.isArray(h.precipitation) ? h.precipitation : [];
-        let code = codes[idx];
-        let temp = temps[idx];
-        let precip = precips[idx];
-        if ((code === undefined || code === null) && entry.current_weather) {
-          code = entry.current_weather.weathercode;
-          temp = entry.current_weather.temperature;
-          precip = 0;
-        }
-        if (code === undefined || code === null || !isFinite(Number(code))) return null;
-        return {
-          lat: fallbackPt.lat,
-          lon: fallbackPt.lon,
-          code: Number(code),
-          temp: (temp !== undefined && temp !== null && isFinite(Number(temp))) ? Number(temp) : null,
-          prob: (probs[idx] !== undefined && probs[idx] !== null) ? Number(probs[idx]) : 0,
-          precip: (precip !== undefined && precip !== null) ? Number(precip) : 0
-        };
-      };
-
+      weatherStatus.textContent = 'Caricamento meteo 100 km...';
       try {
+        const pts = buildWeatherPoints(c.lat, c.lon);
         const lats = pts.map(p => p.lat.toFixed(3)).join(',');
         const lons = pts.map(p => p.lon.toFixed(3)).join(',');
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=weather_code&forecast_hours=4&timezone=auto`;
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const tid = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
-        try {
-          const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const json = await res.json();
-          const arr = Array.isArray(json) ? json : [json];
-          arr.forEach((entry, idx) => {
-            const parsed = parseEntry(entry, pts[idx] || center);
-            if (parsed) collected.push(parsed);
-          });
-        } catch (err) {
-          lastErr = err && err.name === 'AbortError' ? 'timeout' : (err && err.message ? err.message : 'errore fetch');
-        } finally {
-          if (tid !== null) clearTimeout(tid);
-        }
-
-        // Fallback 1: singolo punto current_weather sul centro
-        if (!collected.length) {
-          const fbUrl = `https://api.open-meteo.com/v1/forecast?latitude=${center.lat.toFixed(4)}&longitude=${center.lon.toFixed(4)}&current_weather=true`;
-          try {
-            const fbRes = await fetch(fbUrl, { cache: 'no-store' });
-            if (!fbRes.ok) throw new Error(`HTTP ${fbRes.status}`);
-            const fbData = await fbRes.json();
-            const parsed = parseEntry(fbData, { lat: center.lat, lon: center.lon });
-            if (parsed) collected.push(parsed);
-          } catch (err2) {
-            lastErr = err2 && err2.message ? err2.message : lastErr;
-          }
-        }
-
-        // Fallback 2: JSONP se fetch/CORS è bloccato
-        if (!collected.length) {
-          const jpUrl = `https://api.open-meteo.com/v1/forecast?latitude=${center.lat.toFixed(4)}&longitude=${center.lon.toFixed(4)}&current_weather=true`;
-          try {
-            const jpData = await fetchJsonpWx(jpUrl, 7000);
-            const parsed = parseEntry(jpData, { lat: center.lat, lon: center.lon });
-            if (parsed) collected.push(parsed);
-          } catch (err3) {
-            lastErr = err3 && err3.message ? err3.message : lastErr;
-          }
-        }
-
-        if (!collected.length) throw new Error(lastErr || 'no data');
-
-        weatherDataCache = collected;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+        const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
+        if (tid !== null) clearTimeout(tid);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const arr = Array.isArray(json) ? json : [json];
+        weatherDataCache = arr.map((entry, idx) => ({
+          lat: pts[idx] ? pts[idx].lat : entry.latitude,
+          lon: pts[idx] ? pts[idx].lon : entry.longitude,
+          codes: entry && entry.hourly && Array.isArray(entry.hourly.weather_code) ? entry.hourly.weather_code : []
+        }));
         weatherLastFetchTs = now;
-        weatherLastCenter = { lat: center.lat, lon: center.lon };
+        weatherLastCenter = { lat: c.lat, lon: c.lon };
         renderWeatherIcons();
-      } catch (errFinal) {
-        weatherDataCache = null;
-        weatherMarkersLayer.clearLayers();
-        const reason = errFinal && errFinal.message ? errFinal.message : 'errore';
-        weatherStatus.textContent = `No collegamento (${reason})`;
+      } catch (_) {
+        weatherStatus.textContent = 'Meteo non raggiungibile ora';
       } finally {
         weatherFetchInFlight = false;
       }
@@ -5729,7 +5487,7 @@
       if (weatherEnabled) {
         fetchWeather50km(false);
       } else {
-        weatherMarkersLayer.clearLayers();
+        weatherLayer.clearLayers();
       }
     });
 
@@ -5739,8 +5497,9 @@
       btn.addEventListener('click', () => {
         weatherHourOffset = Number(btn.dataset.off) || 0;
         weatherOffsetBtns.forEach(b => b.classList.toggle('active', b === btn));
-        fetchWeather50km(true);
+        renderWeatherIcons();
       });
+    });
     });
 
     demFilterToggleBtn.addEventListener('click', () => {
@@ -5760,7 +5519,6 @@
     initBatteryMonitor();
     renderDemFilterSetting();
     updateHrUI();
-    // Auto-riconnessione disattivata in v19 per evitare blocchi su Android/Chrome
     if (profile.bikeType === 'ebike') {
       setStatus(`Pronto (${formatBikeLabel(profile)}). Premi START o Demo.`);
     }

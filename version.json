@@ -1,9 +1,9 @@
 {
-  "version": 33,
-  "label": "v33",
+  "version": 34,
+  "label": "v34",
   "date": "2026-12-29",
-  "notes": "Hotfix v33: sbloccata mappa e pulsanti",
+  "notes": "Meteo v34: ripristinata logica meteo della v16",
   "changes": [
-    "Hotfix v33: rimossa chiusura doppia }); nel blocco meteo che bloccava mappa e pulsanti in v32."
+    "Meteo v34: ripristinata la logica meteo della v16 (13 punti su anelli 50/100 km, icone essenziali, niente doppie chiusure)."
   ]
 }
