@@ -1,9 +1,9 @@
 {
-  "version": 27,
-  "label": "v27",
+  "version": 28,
+  "label": "v28",
   "date": "2026-12-29",
-  "notes": "Meteo v27: ripristinata griglia fissa raggio 90 km (passo 15 km) senza zoom adattivo",
+  "notes": "Hotfix v28: sbloccata mappa e tasti su griglia meteo fissa 90 km (passo 15 km)",
   "changes": [
-    "Meteo v27: rimosso lo zoom adattivo e ripristinata la griglia fissa raggio 90 km (passo 15 km) con temperatura e pioggia."
+    "Hotfix v28: rimossa chiusura doppia }); che bloccava mappa e tasti in v27, mantenuta la griglia meteo fissa 90 km (passo 15 km) con temperatura e pioggia."
   ]
 }
