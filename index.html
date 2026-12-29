@@ -1009,7 +1009,7 @@
       <button id="weatherBtn" type="button">☁️ Meteo</button>
       <div id="weatherBar">
         <div class="wx-top">
-          <span id="weatherStatus">Raggio 90 km (9 punti)</span>
+          <span id="weatherStatus">Raggio 90 km (9 punti · v32)</span>
           <button id="weatherRefreshBtn" class="rpl-close" type="button">Aggiorna</button>
         </div>
         <div class="wx-btns">
@@ -1564,7 +1564,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v31 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v32 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1684,14 +1684,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 31;
-    const APP_VERSION_LABEL = 'v31';
+    const APP_VERSION = 32;
+    const APP_VERSION_LABEL = 'v32';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Hotfix v31: rimossa chiusura doppia }); nel blocco meteo che bloccava mappa e pulsanti.'
+      'Meteo v32: fallback su 1 punto (current_weather) + JSONP e motivo reale dell\'errore in caso di No collegamento.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -4245,7 +4245,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v31" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v32" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5495,7 +5495,7 @@
       });
     });
 
-    // --- Meteo raggio 90 km, griglia ridotta (v30) ---
+    // --- Meteo raggio 90 km, diagnostica e fallback (v32) ---
     function weatherCodeToIcon(code) {
       const c = Number(code);
       if (c >= 95) return '⛈️';
@@ -5532,6 +5532,33 @@
       let idx = hourly.time.findIndex(t => typeof t === 'string' && t.startsWith(prefix));
       if (idx < 0) idx = 0;
       return Math.max(0, Math.min(hourly.time.length - 1, idx + (offset || 0)));
+    }
+
+    function fetchJsonpWx(url, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__wx32Cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+        const script = document.createElement('script');
+        const sep = url.includes('?') ? '&' : '?';
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('timeout JSONP'));
+        }, timeoutMs || 7000);
+        function cleanup() {
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+        window[cbName] = data => {
+          cleanup();
+          resolve(data);
+        };
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('blocco rete/DNS'));
+        };
+        script.src = `${url}${sep}callback=${cbName}`;
+        document.body.appendChild(script);
+      });
     }
 
     function renderWeatherIcons() {
@@ -5575,7 +5602,7 @@
         weatherMarkersLayer.addTo(map);
       }
       weatherStatus.textContent = count > 0
-        ? `Raggio 90 km (9 punti) · ${offTxt}`
+        ? `Meteo ${count} pt · ${offTxt}`
         : 'No collegamento';
     }
 
@@ -5584,7 +5611,7 @@
       if (navigator.onLine === false) {
         weatherDataCache = null;
         weatherMarkersLayer.clearLayers();
-        weatherStatus.textContent = 'No collegamento';
+        weatherStatus.textContent = 'No collegamento (offline)';
         return;
       }
 
@@ -5600,9 +5627,13 @@
 
       const pts = buildFixed90kmGrid(center);
       const collected = [];
+      let lastErr = '';
 
       const parseEntry = (entry, fallbackPt) => {
-        if (!entry || entry.error) return null;
+        if (!entry || entry.error) {
+          if (entry && entry.reason) lastErr = String(entry.reason);
+          return null;
+        }
         const h = entry.hourly || {};
         const idx = pickForecastHourIndex(h, weatherHourOffset);
         const codes = Array.isArray(h.weather_code) ? h.weather_code : [];
@@ -5643,20 +5674,49 @@
             const parsed = parseEntry(entry, pts[idx] || center);
             if (parsed) collected.push(parsed);
           });
+        } catch (err) {
+          lastErr = err && err.name === 'AbortError' ? 'timeout' : (err && err.message ? err.message : 'errore fetch');
         } finally {
           if (tid !== null) clearTimeout(tid);
         }
 
-        if (!collected.length) throw new Error('no data');
+        // Fallback 1: singolo punto current_weather sul centro
+        if (!collected.length) {
+          const fbUrl = `https://api.open-meteo.com/v1/forecast?latitude=${center.lat.toFixed(4)}&longitude=${center.lon.toFixed(4)}&current_weather=true`;
+          try {
+            const fbRes = await fetch(fbUrl, { cache: 'no-store' });
+            if (!fbRes.ok) throw new Error(`HTTP ${fbRes.status}`);
+            const fbData = await fbRes.json();
+            const parsed = parseEntry(fbData, { lat: center.lat, lon: center.lon });
+            if (parsed) collected.push(parsed);
+          } catch (err2) {
+            lastErr = err2 && err2.message ? err2.message : lastErr;
+          }
+        }
+
+        // Fallback 2: JSONP se fetch/CORS è bloccato
+        if (!collected.length) {
+          const jpUrl = `https://api.open-meteo.com/v1/forecast?latitude=${center.lat.toFixed(4)}&longitude=${center.lon.toFixed(4)}&current_weather=true`;
+          try {
+            const jpData = await fetchJsonpWx(jpUrl, 7000);
+            const parsed = parseEntry(jpData, { lat: center.lat, lon: center.lon });
+            if (parsed) collected.push(parsed);
+          } catch (err3) {
+            lastErr = err3 && err3.message ? err3.message : lastErr;
+          }
+        }
+
+        if (!collected.length) throw new Error(lastErr || 'no data');
 
         weatherDataCache = collected;
         weatherLastFetchTs = now;
         weatherLastCenter = { lat: center.lat, lon: center.lon };
         renderWeatherIcons();
-      } catch (_) {
+      } catch (errFinal) {
         weatherDataCache = null;
         weatherMarkersLayer.clearLayers();
-        weatherStatus.textContent = 'No collegamento';
+        const reason = errFinal && errFinal.message ? errFinal.message : 'errore';
+        weatherStatus.textContent = `No collegamento (${reason})`;
       } finally {
         weatherFetchInFlight = false;
       }
@@ -5681,6 +5741,7 @@
         weatherOffsetBtns.forEach(b => b.classList.toggle('active', b === btn));
         fetchWeather50km(true);
       });
+    });
     });
 
     demFilterToggleBtn.addEventListener('click', () => {

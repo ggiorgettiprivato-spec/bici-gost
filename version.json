@@ -1,9 +1,9 @@
 {
-  "version": 31,
-  "label": "v31",
+  "version": 32,
+  "label": "v32",
   "date": "2026-12-29",
-  "notes": "Hotfix v31: rimossa chiusura doppia nel blocco meteo",
+  "notes": "Meteo v32: fallback 1 punto + JSONP e diagnostica errore",
   "changes": [
-    "Hotfix v31: rimossa chiusura doppia }); nel blocco meteo che bloccava mappa e pulsanti."
+    "Meteo v32: fallback su 1 punto (current_weather) + JSONP e motivo reale dell'errore in caso di No collegamento."
   ]
 }
