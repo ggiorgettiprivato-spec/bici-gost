@@ -924,7 +924,7 @@
   <header>
     <div class="brand">
       <span>Bici Ghost</span>
-      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v39</span>
+      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v40</span>
     </div>
     <div class="hdr-right">
       <button id="installBtn" class="btn-mini" type="button">Installa</button>
@@ -977,7 +977,7 @@
       <button id="weatherBtn" type="button">☁️ Meteo</button>
       <div id="weatherBar">
         <div class="wx-top">
-          <span id="weatherStatus">Meteo 1 punto (Open-Meteo)</span>
+          <span id="weatherStatus">Raggio 100 km (Open-Meteo)</span>
           <button id="weatherRefreshBtn" class="rpl-close" type="button">Aggiorna</button>
         </div>
         <div class="wx-btns">
@@ -1532,7 +1532,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v39 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v40 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1650,14 +1650,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 39;
-    const APP_VERSION_LABEL = 'v39';
+    const APP_VERSION = 40;
+    const APP_VERSION_LABEL = 'v40';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Hotfix v39: corretto bug c.lon vs c.lng su map.getCenter() che bloccava il meteo con GPS spento.'
+      'Meteo v40: ripristinata la griglia da 13 punti (anelli 50/100 km) con fix lng->lon per il centro mappa e diagnostica errori.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -4126,7 +4126,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v39" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v40" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5376,7 +5376,7 @@
       });
     });
 
-    // --- Meteo 1 punto solo (Open-Meteo Forecast API, v38) ---
+    // --- Meteo 13 punti (anelli 50/100 km, fix lng->lon, v40) ---
     function weatherCodeToIcon(code) {
       const c = Number(code);
       if (c >= 95) return '⛈️';
@@ -5388,28 +5388,54 @@
       return '☀️';
     }
 
+    function buildWeatherPoints(centerLat, centerLon) {
+      const pts = [{ lat: centerLat, lon: centerLon }];
+      const mPerLat = 111320;
+      const mPerLon = 111320 * Math.max(0.25, Math.cos(centerLat * Math.PI / 180));
+      const rings = [
+        { r: 50000, count: 4, shift: 0 },
+        { r: 100000, count: 8, shift: Math.PI / 8 }
+      ];
+      for (const ring of rings) {
+        for (let i = 0; i < ring.count; i++) {
+          const ang = ring.shift + (2 * Math.PI * i) / ring.count;
+          pts.push({
+            lat: centerLat + (ring.r * Math.sin(ang)) / mPerLat,
+            lon: centerLon + (ring.r * Math.cos(ang)) / mPerLon
+          });
+        }
+      }
+      return pts;
+    }
+
     function renderWeatherIcons() {
       weatherLayer.clearLayers();
       if (!weatherEnabled || !weatherDataCache || !weatherDataCache.length) return;
-      const item = weatherDataCache[0];
-      const codes = item.codes || [];
-      const code = codes[weatherHourOffset];
-      const icon = weatherCodeToIcon(code);
-      const m = L.marker([item.lat, item.lon], {
-        icon: L.divIcon({
-          className: 'wx-icon-marker',
-          html: icon,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14]
-        }),
-        interactive: false
-      });
-      weatherLayer.addLayer(m);
+      let shown = 0;
+      for (const item of weatherDataCache) {
+        const codes = item.codes || [];
+        const code = codes[weatherHourOffset];
+        const icon = weatherCodeToIcon(code);
+        if (!icon) continue;
+        const m = L.marker([item.lat, item.lon], {
+          icon: L.divIcon({
+            className: 'wx-icon-marker',
+            html: icon,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+          }),
+          interactive: false
+        });
+        weatherLayer.addLayer(m);
+        shown++;
+      }
       if (!map.hasLayer(weatherLayer)) {
         weatherLayer.addTo(map);
       }
       const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
-      weatherStatus.textContent = `1 punto · ${lbl} ${icon}`;
+      weatherStatus.textContent = shown > 0
+        ? `Raggio 100 km · ${lbl} (${shown} punti)`
+        : `Raggio 100 km · ${lbl}: sole`;
     }
 
     async function fetchWeather50km(force) {
@@ -5423,31 +5449,31 @@
         ? { lat: Number(currentFix.lat), lon: Number(currentFix.lon) }
         : { lat: Number(_mc.lat), lon: Number(_mc.lng) };
       const now = Date.now();
-      if (!force && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000 &&
-          weatherLastCenter && distMeters(weatherLastCenter.lat, weatherLastCenter.lon, c.lat, c.lon) < 5000) {
+      if (!force && weatherLastFetchTs && (now - weatherLastFetchTs) < 15 * 60 * 1000 &&
+          weatherLastCenter && distMeters(weatherLastCenter.lat, weatherLastCenter.lon, c.lat, c.lon) < 8000) {
         renderWeatherIcons();
         return;
       }
 
       weatherFetchInFlight = true;
-      weatherStatus.textContent = 'Caricamento meteo (1 punto)...';
+      weatherStatus.textContent = 'Caricamento meteo 100 km...';
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(4)}&longitude=${c.lon.toFixed(4)}&hourly=weather_code&forecast_hours=4&timezone=auto`;
+        const pts = buildWeatherPoints(c.lat, c.lon);
+        const lats = pts.map(p => p.lat.toFixed(3)).join(',');
+        const lons = pts.map(p => p.lon.toFixed(3)).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=weather_code&forecast_hours=4&timezone=auto`;
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const tid = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
         const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
         if (tid !== null) clearTimeout(tid);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const entry = await res.json();
-        const codes = entry && entry.hourly && Array.isArray(entry.hourly.weather_code)
-          ? entry.hourly.weather_code
-          : [];
-        if (!codes.length) throw new Error('risposta vuota');
-        weatherDataCache = [{
-          lat: c.lat,
-          lon: c.lon,
-          codes
-        }];
+        const json = await res.json();
+        const arr = Array.isArray(json) ? json : [json];
+        weatherDataCache = arr.map((entry, idx) => ({
+          lat: pts[idx] ? pts[idx].lat : entry.latitude,
+          lon: pts[idx] ? pts[idx].lon : entry.longitude,
+          codes: entry && entry.hourly && Array.isArray(entry.hourly.weather_code) ? entry.hourly.weather_code : []
+        }));
         weatherLastFetchTs = now;
         weatherLastCenter = { lat: c.lat, lon: c.lon };
         renderWeatherIcons();
@@ -5478,6 +5504,7 @@
         weatherOffsetBtns.forEach(b => b.classList.toggle('active', b === btn));
         renderWeatherIcons();
       });
+    });
     });
 
     demFilterToggleBtn.addEventListener('click', () => {

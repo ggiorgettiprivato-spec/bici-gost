@@ -1,9 +1,9 @@
 {
-  "version": 39,
-  "label": "v39",
+  "version": 40,
+  "label": "v40",
   "date": "2026-12-29",
-  "notes": "Hotfix v39: corretto bug meteo con GPS spento (lng vs lon)",
+  "notes": "Meteo v40: 13 punti (50/100 km) con fix lng->lon",
   "changes": [
-    "Hotfix v39: corretto bug c.lon vs c.lng su map.getCenter() che bloccava il meteo con GPS spento."
+    "Meteo v40: ripristinata la griglia da 13 punti (anelli 50/100 km) con fix lng->lon per il centro mappa e diagnostica errori."
   ]
 }
