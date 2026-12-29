@@ -5512,14 +5512,13 @@
 
     function getAdaptiveSpacingMeters(zoom) {
       const z = Number(zoom) || 14;
-      if (z >= 15) return 2000;
-      if (z === 14) return 3000;
-      if (z === 13) return 5000;
+      if (z >= 14) return 5000;   // ~5 km su zoom ravvicinato (visibile nello schermo)
+      if (z === 13) return 7500;
       if (z === 12) return 10000;
-      if (z === 11) return 20000;
-      if (z === 10) return 35000;
-      if (z === 9)  return 60000;
-      return 90000;
+      if (z === 11) return 18000;
+      if (z === 10) return 30000;
+      if (z === 9)  return 45000;
+      return 60000;                // copertura ampia fino a 90 km senza saturare
     }
 
     function buildWeatherPointsForBounds(bounds, zoom) {
@@ -5527,41 +5526,60 @@
       const center = bounds.getCenter();
       const mPerLat = 111320;
       const mPerLon = 111320 * Math.max(0.25, Math.cos(center.lat * Math.PI / 180));
-      const padLat = (bounds.getNorth() - bounds.getSouth()) * 0.08;
-      const padLon = (bounds.getEast() - bounds.getWest()) * 0.08;
-      const south = bounds.getSouth() - padLat;
-      const north = bounds.getNorth() + padLat;
-      const west = bounds.getWest() - padLon;
-      const east = bounds.getEast() + padLon;
-
       const latStep = spacingM / mPerLat;
       const lonStep = spacingM / mPerLon;
-      const candidates = [];
 
-      for (let lat = Math.floor(south / latStep) * latStep; lat <= north; lat += latStep) {
-        for (let lon = Math.floor(west / lonStep) * lonStep; lon <= east; lon += lonStep) {
+      const viewPadLat = (bounds.getNorth() - bounds.getSouth()) * 0.05;
+      const viewPadLon = (bounds.getEast() - bounds.getWest()) * 0.05;
+      const south = bounds.getSouth() - viewPadLat;
+      const north = bounds.getNorth() + viewPadLat;
+      const west = bounds.getWest() - viewPadLon;
+      const east = bounds.getEast() + viewPadLon;
+
+      const inView = [];
+      const inRadius90 = [];
+
+      const rLat = 90000 / mPerLat;
+      const rLon = 90000 / mPerLon;
+      const minLat = Math.min(south, center.lat - rLat);
+      const maxLat = Math.max(north, center.lat + rLat);
+      const minLon = Math.min(west, center.lon - rLon);
+      const maxLon = Math.max(east, center.lon + rLon);
+
+      for (let lat = Math.floor(minLat / latStep) * latStep; lat <= maxLat; lat += latStep) {
+        for (let lon = Math.floor(minLon / lonStep) * lonStep; lon <= maxLon; lon += lonStep) {
           const dCenter = distMeters(center.lat, center.lon, lat, lon);
-          if (dCenter <= 95000) {
-            candidates.push({ lat, lon, dCenter });
+          if (dCenter > 90000) continue;
+          const pt = { lat, lon, dCenter };
+          if (lat >= south && lat <= north && lon >= west && lon <= east) {
+            inView.push(pt);
+          } else {
+            inRadius90.push(pt);
           }
         }
       }
 
-      // Ordina per distanza dal centro e mantieni circa 15 punti visibili sullo schermo
-      candidates.sort((a, b) => a.dCenter - b.dCenter);
-      const picked = candidates.slice(0, 15).map(p => ({ lat: p.lat, lon: p.lon }));
-      if (!picked.length) picked.push({ lat: center.lat, lon: center.lon });
-      return { pts: picked, spacingM };
+      inView.sort((a, b) => a.dCenter - b.dCenter);
+      inRadius90.sort((a, b) => a.dCenter - b.dCenter);
+
+      // Priorità ai punti visibili (fino a 18), poi completamento sul raggio 90 km (max 24 totali)
+      const picked = inView.slice(0, 18);
+      if (picked.length < 12) {
+        const needed = Math.min(inRadius90.length, 24 - picked.length);
+        for (let i = 0; i < needed; i++) picked.push(inRadius90[i]);
+      }
+      if (!picked.length) picked.push({ lat: center.lat, lon: center.lon, dCenter: 0 });
+      return { pts: picked.map(p => ({ lat: p.lat, lon: p.lon })), spacingM };
     }
 
     function renderWeatherIcons() {
       weatherLayer.clearLayers();
       if (!weatherEnabled) return;
       const z = Number(map.getZoom()) || 14;
-      const spacingKm = Math.round(getAdaptiveSpacingMeters(z) / 1000);
+      const spacingKm = (getAdaptiveSpacingMeters(z) / 1000).toFixed(spacingKmIsDecimal(z) ? 1 : 0);
       const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
       if (!weatherDataCache || !weatherDataCache.length) {
-        weatherStatus.textContent = `No collegamento · passo ~${spacingKm} km (zoom ${z})`;
+        weatherStatus.textContent = `No collegamento · raggio 90 km (~${spacingKm} km)`;
         return;
       }
       let shown = 0;
@@ -5586,8 +5604,8 @@
           icon: L.divIcon({
             className: 'wx-icon-marker',
             html: htmlBadge,
-            iconSize: [96, 42],
-            iconAnchor: [48, 21]
+            iconSize: [92, 40],
+            iconAnchor: [46, 20]
           }),
           interactive: false
         });
@@ -5596,8 +5614,12 @@
       }
       if (!weatherLayer._map) weatherLayer.addTo(map);
       weatherStatus.textContent = shown > 0
-        ? `Passo ~${spacingKm} km (zoom ${z}) · ${lbl} (${shown} icone)`
+        ? `Raggio 90 km · passo ~${spacingKm} km · ${lbl} (${shown} icone)`
         : 'No collegamento';
+    }
+
+    function spacingKmIsDecimal(zoom) {
+      return Number(zoom) === 13;
     }
 
     async function fetchWeather50km(force) {
@@ -5612,7 +5634,7 @@
       const bounds = map.getBounds();
       const center = bounds.getCenter();
       const spacingM = getAdaptiveSpacingMeters(z);
-      const spacingKm = Math.round(spacingM / 1000);
+      const spacingKm = (spacingM / 1000).toFixed(spacingKmIsDecimal(z) ? 1 : 0);
       const gridKey = `${spacingM}:${center.lat.toFixed(2)}:${center.lon.toFixed(2)}:${weatherHourOffset}`;
       const now = Date.now();
       if (!force && gridKey === weatherGridKey && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000 && weatherDataCache && weatherDataCache.length) {
@@ -5621,7 +5643,7 @@
       }
 
       weatherFetchInFlight = true;
-      weatherStatus.textContent = `Aggiornamento meteo (passo ~${spacingKm} km, zoom ${z})...`;
+      weatherStatus.textContent = `Aggiornamento meteo (raggio 90 km, ~${spacingKm} km)...`;
 
       const pickHourIdx = hourly => {
         if (!hourly || !Array.isArray(hourly.time) || !hourly.time.length) return 0;
@@ -5633,33 +5655,37 @@
         return Math.max(0, Math.min(hourly.time.length - 1, baseIdx + weatherHourOffset));
       };
 
-      const fetchSingle = async pt => {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${pt.lat.toFixed(4)}&longitude=${pt.lon.toFixed(4)}&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
+      const fetchBatch = async ptsBatch => {
+        const lats = ptsBatch.map(p => p.lat.toFixed(3)).join(',');
+        const lons = ptsBatch.map(p => p.lon.toFixed(3)).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const tid = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 8500) : null;
         try {
           const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          if (data && data.error) throw new Error(data.reason || 'api error');
-          const h = data && data.hourly ? data.hourly : {};
-          const hIdx = pickHourIdx(h);
-          const temps = Array.isArray(h.temperature_2m) ? h.temperature_2m : [];
-          const codes = Array.isArray(h.weather_code) ? h.weather_code : [];
-          const probs = Array.isArray(h.precipitation_probability) ? h.precipitation_probability : [];
-          const precips = Array.isArray(h.precipitation) ? h.precipitation : [];
-          const code = codes[hIdx];
-          if (code === undefined || code === null || !isFinite(Number(code))) {
-            throw new Error('no code');
-          }
-          return {
-            lat: pt.lat,
-            lon: pt.lon,
-            temp: temps[hIdx] !== undefined && temps[hIdx] !== null && isFinite(Number(temps[hIdx])) ? Number(temps[hIdx]) : null,
-            code: Number(code),
-            prob: probs[hIdx] !== undefined && probs[hIdx] !== null ? Number(probs[hIdx]) : 0,
-            precip: precips[hIdx] !== undefined && precips[hIdx] !== null ? Number(precips[hIdx]) : 0
-          };
+          const json = await res.json();
+          const arr = Array.isArray(json) ? json : [json];
+          return arr.map((entry, idx) => {
+            const pt = ptsBatch[idx] || center;
+            if (!entry || entry.error) return null;
+            const h = entry.hourly || {};
+            const hIdx = pickHourIdx(h);
+            const temps = Array.isArray(h.temperature_2m) ? h.temperature_2m : [];
+            const codes = Array.isArray(h.weather_code) ? h.weather_code : [];
+            const probs = Array.isArray(h.precipitation_probability) ? h.precipitation_probability : [];
+            const precips = Array.isArray(h.precipitation) ? h.precipitation : [];
+            const code = codes[hIdx];
+            if (code === undefined || code === null || !isFinite(Number(code))) return null;
+            return {
+              lat: pt.lat,
+              lon: pt.lon,
+              temp: temps[hIdx] !== undefined && temps[hIdx] !== null && isFinite(Number(temps[hIdx])) ? Number(temps[hIdx]) : null,
+              code: Number(code),
+              prob: probs[hIdx] !== undefined && probs[hIdx] !== null ? Number(probs[hIdx]) : 0,
+              precip: precips[hIdx] !== undefined && precips[hIdx] !== null ? Number(precips[hIdx]) : 0
+            };
+          }).filter(Boolean);
         } finally {
           if (tid !== null) clearTimeout(tid);
         }
@@ -5667,18 +5693,15 @@
 
       try {
         const { pts } = buildWeatherPointsForBounds(bounds, z);
-        const targetPts = pts.slice(0, 15);
         const collected = [];
-        for (let i = 0; i < targetPts.length; i += 5) {
-          const batch = targetPts.slice(i, i + 5);
-          const batchRes = await Promise.allSettled(batch.map(pt => fetchSingle(pt)));
-          for (const r of batchRes) {
-            if (r.status === 'fulfilled' && r.value) collected.push(r.value);
-          }
-          if (i + 5 < targetPts.length) {
-            await new Promise(ok => setTimeout(ok, 180));
-          }
+        for (let i = 0; i < pts.length; i += 12) {
+          const batch = pts.slice(i, i + 12);
+          try {
+            const part = await fetchBatch(batch);
+            collected.push(...part);
+          } catch (_) {}
         }
+
         if (!collected.length) {
           const fbUrl = `https://api.open-meteo.com/v1/forecast?latitude=${center.lat.toFixed(4)}&longitude=${center.lon.toFixed(4)}&current_weather=true`;
           const fbRes = await fetch(fbUrl, { cache: 'no-store' });
@@ -5695,6 +5718,7 @@
             precip: 0
           });
         }
+
         weatherDataCache = collected.map(item => ({
           lat: item.lat,
           lon: item.lon,
@@ -5719,8 +5743,8 @@
     map.on('moveend zoomend', () => {
       if (!weatherEnabled) return;
       const z = Number(map.getZoom()) || 14;
-      const spacingKm = Math.round(getAdaptiveSpacingMeters(z) / 1000);
-      weatherStatus.textContent = `Passo ~${spacingKm} km (zoom ${z})...`;
+      const spacingKm = (getAdaptiveSpacingMeters(z) / 1000).toFixed(spacingKmIsDecimal(z) ? 1 : 0);
+      weatherStatus.textContent = `Raggio 90 km · passo ~${spacingKm} km...`;
       if (weatherMoveDebounce !== null) clearTimeout(weatherMoveDebounce);
       weatherMoveDebounce = setTimeout(() => {
         fetchWeather50km(true);
