@@ -590,7 +590,7 @@
       border-bottom-color: rgba(148,163,184,0.28);
     }
 
-    /* Riquadro cardio visibile SOLO dentro la schermata di blocco attiva */
+    /* Riquadro cardio visibile SOLO dentro la schermata di blocco attiva, scritte bianche */
     #touchLockOverlay .lock-hr-box {
       display: none !important;
     }
@@ -604,13 +604,30 @@
       margin: 56px auto auto;
       z-index: 1510;
       min-height: 0;
-      background: rgba(15, 23, 42, 0.97);
-      border: 1.5px solid rgba(248, 113, 113, 0.9);
+      background: #000000;
+      border: 1.5px solid #ffffff;
       border-radius: 14px;
-      padding: 12px;
+      padding: 12px 14px;
       display: flex; flex-direction: column; gap: 8px;
-      box-shadow: 0 8px 26px rgba(0,0,0,0.7);
+      box-shadow: 0 8px 26px rgba(0,0,0,0.85);
       pointer-events: none;
+    }
+    #touchLockOverlay.active .lock-hr-bpm {
+      color: #ffffff !important;
+      font-size: 22px;
+      font-weight: 900;
+    }
+    #touchLockOverlay.active .lock-hr-bat {
+      color: #ffffff !important;
+      background: #111827 !important;
+      border: 1px solid #ffffff !important;
+      font-weight: 800;
+    }
+    #touchLockOverlay.active .lock-hr-zone {
+      color: #ffffff !important;
+      background: #111827 !important;
+      border: 1px solid #ffffff !important;
+      font-weight: 800;
     }
     .lock-hr-box.alert {
       border-color: #ef4444;
@@ -927,7 +944,7 @@
   <header>
     <div class="brand">
       <span>Bici Ghost</span>
-      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v46</span>
+      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v47</span>
     </div>
     <div class="hdr-right">
       <button id="installBtn" class="btn-mini" type="button">Installa</button>
@@ -1535,7 +1552,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v46 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v47 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1652,14 +1669,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 46;
-    const APP_VERSION_LABEL = 'v46';
+    const APP_VERSION = 47;
+    const APP_VERSION_LABEL = 'v47';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Blocco v46: rimosso grafico cardio dal blocco, mantenuti solo battiti (BPM), batteria fascia e zona.'
+      'Blocco v47: scritte bianche su sfondo nero per battiti, batteria fascia e zona cardio nella schermata di blocco.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -3056,18 +3073,21 @@
     }
 
     function updateLockHrUI(isAlert) {
-      if (!touchLocked || !lockHrBpm || !lockHrZone) return;
+      const bpmEl = document.getElementById('lockHrBpm');
+      const batEl = document.getElementById('lockHrBat');
+      const zoneEl = document.getElementById('lockHrZone');
+      const boxEl = document.getElementById('lockHrBox');
+      if (!bpmEl || !zoneEl) return;
       const liveBpm = getLiveHrBpm();
       const shownBpm = liveBpm > 0 ? liveBpm : (hrHistoryLive.length ? hrHistoryLive[hrHistoryLive.length - 1] : 0);
-      lockHrBpm.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
-      const batEl = document.getElementById('lockHrBat');
+      bpmEl.textContent = shownBpm > 0 ? `❤️ ${shownBpm} bpm` : '❤️ -- bpm';
       if (batEl) {
         batEl.textContent = (hrConnected && hrBatteryPct !== null && isFinite(Number(hrBatteryPct)))
           ? `🔋 ${Math.round(Number(hrBatteryPct))}%`
           : '🔋 --%';
       }
-      lockHrZone.textContent = hrZoneLabel(liveBpm);
-      if (lockHrBox) lockHrBox.classList.toggle('alert', !!isAlert);
+      zoneEl.textContent = hrZoneLabel(liveBpm);
+      if (boxEl) boxEl.classList.toggle('alert', !!isAlert);
     }
 
     function estimateRiderPowerW(speedKmh, slopePct, p) {
@@ -4130,7 +4150,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v46" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v47" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,

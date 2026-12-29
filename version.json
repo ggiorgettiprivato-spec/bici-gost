@@ -1,9 +1,9 @@
 {
-  "version": 46,
-  "label": "v46",
+  "version": 47,
+  "label": "v47",
   "date": "2026-12-29",
-  "notes": "Blocco v46: solo battiti e batteria cardio",
+  "notes": "Blocco v47: scritte bianche su nero per cardio",
   "changes": [
-    "Blocco v46: rimosso grafico cardio dal blocco, mantenuti solo battiti (BPM), batteria fascia e zona."
+    "Blocco v47: scritte bianche su sfondo nero per battiti, batteria fascia e zona cardio nella schermata di blocco."
   ]
 }
