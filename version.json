@@ -1,10 +1,9 @@
 {
-  "version": 45,
-  "label": "v45",
+  "version": 46,
+  "label": "v46",
   "date": "2026-12-29",
-  "notes": "Blocco cardio v45 + meteo adattivo ~9.5 km",
+  "notes": "Blocco v46: solo battiti e batteria cardio",
   "changes": [
-    "Blocco v45: corretta specificità CSS del riquadro cardio per mostrare il grafico dentro il blocco.",
-    "Meteo v45: aggiunta fascia adattiva ~9.5 km (zoom 11–12) e 24 km (zoom 9–10)."
+    "Blocco v46: rimosso grafico cardio dal blocco, mantenuti solo battiti (BPM), batteria fascia e zona."
   ]
 }
