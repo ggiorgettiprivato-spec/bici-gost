@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bici-ghost-v42';
+const CACHE_NAME = 'bici-ghost-v43';
 const APP_SHELL = [
   './',
   './index.html',

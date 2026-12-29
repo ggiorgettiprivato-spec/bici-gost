@@ -1,9 +1,9 @@
 {
-  "version": 42,
-  "label": "v42",
+  "version": 43,
+  "label": "v43",
   "date": "2026-12-29",
-  "notes": "Meteo adattivo v42 con fix GPS spento",
+  "notes": "Hotfix v43: rimossa chiusura doppia nel meteo adattivo",
   "changes": [
-    "Meteo v42: ripristinata griglia adattiva allo zoom (locale / 25 km / 90 km) con fix lng->lon per GPS spento e sintassi verificata."
+    "Hotfix v43: rimossa chiusura doppia }); dopo weatherOffsetBtns.forEach che bloccava mappa e tasti in v42."
   ]
 }
