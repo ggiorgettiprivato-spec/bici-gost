@@ -1,9 +1,9 @@
 {
-  "version": 26,
-  "label": "v26",
+  "version": 27,
+  "label": "v27",
   "date": "2026-12-29",
-  "notes": "Hotfix v26: rimosso errore di sintassi che bloccava la pagina in v25",
+  "notes": "Meteo v27: ripristinata griglia fissa raggio 90 km (passo 15 km) senza zoom adattivo",
   "changes": [
-    "Hotfix v26: corretto errore di sintassi JavaScript che bloccava mappa e pulsanti in v25."
+    "Meteo v27: rimosso lo zoom adattivo e ripristinata la griglia fissa raggio 90 km (passo 15 km) con temperatura e pioggia."
   ]
 }

@@ -1009,7 +1009,7 @@
       <button id="weatherBtn" type="button">☁️ Meteo</button>
       <div id="weatherBar">
         <div class="wx-top">
-          <span id="weatherStatus">Meteo adattivo allo zoom</span>
+          <span id="weatherStatus">Raggio 90 km (passo 15 km)</span>
           <button id="weatherRefreshBtn" class="rpl-close" type="button">Aggiorna</button>
         </div>
         <div class="wx-btns">
@@ -1564,7 +1564,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v26 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v27 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1684,14 +1684,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 26;
-    const APP_VERSION_LABEL = 'v26';
+    const APP_VERSION = 27;
+    const APP_VERSION_LABEL = 'v27';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Hotfix v26: corretto errore di sintassi JavaScript che bloccava mappa e pulsanti in v25.'
+      'Meteo v27: rimosso lo zoom adattivo e ripristinata la griglia fissa raggio 90 km (passo 15 km) con temperatura e pioggia.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -4245,7 +4245,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v26" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v27" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5495,7 +5495,7 @@
       });
     });
 
-    // --- Meteo adattivo allo zoom (v25) ---
+    // --- Meteo raggio 90 km, passo fisso 15 km (v27) ---
     function weatherCodeToIcon(code) {
       const c = Number(code);
       if (c >= 95) return '⛈️';
@@ -5506,97 +5506,28 @@
       return '☀️';
     }
 
-    let weatherGridKey = '';
-    let weatherMoveDebounce = null;
     let weatherMarkersLayer = L.layerGroup().addTo(map);
     weatherLayer = weatherMarkersLayer;
 
-    function getAdaptiveSpacingMeters(zoom) {
-      const z = Number(zoom) || 14;
-      if (z >= 15) return 3000;
-      if (z === 14) return 5000;
-      if (z === 13) return 7500;
-      if (z === 12) return 12000;
-      if (z === 11) return 20000;
-      if (z === 10) return 35000;
-      if (z === 9)  return 50000;
-      return 65000;
-    }
-
-    function formatSpacingKm(zoom) {
-      const km = getAdaptiveSpacingMeters(zoom) / 1000;
-      return Number(zoom) === 13 ? km.toFixed(1) : String(Math.round(km));
-    }
-
-    function buildWeatherGridPoints(bounds, zoom) {
-      const spacingM = getAdaptiveSpacingMeters(zoom);
-      const center = bounds.getCenter();
+    function buildFixed90kmGrid(center) {
+      const radiusM = 90000;
+      const stepM = 15000;
       const mPerLat = 111320;
       const mPerLon = 111320 * Math.max(0.25, Math.cos(center.lat * Math.PI / 180));
-      const latStep = spacingM / mPerLat;
-      const lonStep = spacingM / mPerLon;
-
-      const padLat = (bounds.getNorth() - bounds.getSouth()) * 0.06;
-      const padLon = (bounds.getEast() - bounds.getWest()) * 0.06;
-      const south = bounds.getSouth() - padLat;
-      const north = bounds.getNorth() + padLat;
-      const west = bounds.getWest() - padLon;
-      const east = bounds.getEast() + padLon;
-
-      const inView = [];
-      const fallback = [];
-      const rLat = 90000 / mPerLat;
-      const rLon = 90000 / mPerLon;
-      const minLat = Math.min(south, center.lat - rLat);
-      const maxLat = Math.max(north, center.lat + rLat);
-      const minLon = Math.min(west, center.lon - rLon);
-      const maxLon = Math.max(east, center.lon + rLon);
-
-      for (let lat = Math.floor(minLat / latStep) * latStep; lat <= maxLat; lat += latStep) {
-        for (let lon = Math.floor(minLon / lonStep) * lonStep; lon <= maxLon; lon += lonStep) {
-          const d = distMeters(center.lat, center.lon, lat, lon);
-          if (d > 95000) continue;
-          const item = { lat, lon, d };
-          if (lat >= south && lat <= north && lon >= west && lon <= east) inView.push(item);
-          else fallback.push(item);
+      const dLat = stepM / mPerLat;
+      const dLon = stepM / mPerLon;
+      const pts = [];
+      const steps = Math.floor(radiusM / stepM);
+      for (let i = -steps; i <= steps; i++) {
+        for (let j = -steps; j <= steps; j++) {
+          const lat = center.lat + i * dLat;
+          const lon = center.lon + j * dLon;
+          if (distMeters(center.lat, center.lon, lat, lon) <= radiusM + 1000) {
+            pts.push({ lat, lon });
+          }
         }
       }
-
-      inView.sort((a, b) => a.d - b.d);
-      fallback.sort((a, b) => a.d - b.d);
-      const pts = inView.slice(0, 15);
-      if (pts.length < 6) {
-        for (let i = 0; i < fallback.length && pts.length < 12; i++) pts.push(fallback[i]);
-      }
-      if (!pts.length) pts.push({ lat: center.lat, lon: center.lon, d: 0 });
-      return pts.map(p => ({ lat: p.lat, lon: p.lon }));
-    }
-
-    function fetchJsonp(url, timeoutMs) {
-      return new Promise((resolve, reject) => {
-        const cbName = '__wxCb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
-        const script = document.createElement('script');
-        const sep = url.includes('?') ? '&' : '?';
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error('timeout'));
-        }, timeoutMs || 7000);
-        function cleanup() {
-          clearTimeout(timer);
-          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
-          if (script.parentNode) script.parentNode.removeChild(script);
-        }
-        window[cbName] = data => {
-          cleanup();
-          resolve(data);
-        };
-        script.onerror = () => {
-          cleanup();
-          reject(new Error('jsonp error'));
-        };
-        script.src = `${url}${sep}callback=${cbName}`;
-        document.body.appendChild(script);
-      });
+      return pts;
     }
 
     function pickForecastHourIndex(hourly, offset) {
@@ -5612,12 +5543,10 @@
     function renderWeatherIcons() {
       weatherMarkersLayer.clearLayers();
       if (!weatherEnabled) return;
-      const z = Number(map.getZoom()) || 14;
-      const kmTxt = formatSpacingKm(z);
       const offTxt = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
 
       if (!weatherDataCache || !weatherDataCache.length) {
-        weatherStatus.textContent = `No collegamento · ~${kmTxt} km`;
+        weatherStatus.textContent = 'No collegamento';
         return;
       }
 
@@ -5652,7 +5581,7 @@
         weatherMarkersLayer.addTo(map);
       }
       weatherStatus.textContent = count > 0
-        ? `Passo ~${kmTxt} km · ${offTxt} (${count} icone)`
+        ? `Raggio 90 km (passo 15 km) · ${offTxt}`
         : 'No collegamento';
     }
 
@@ -5665,23 +5594,17 @@
         return;
       }
 
-      const z = Number(map.getZoom()) || 14;
-      const bounds = map.getBounds();
-      const center = bounds.getCenter();
-      const spacingM = getAdaptiveSpacingMeters(z);
-      const kmTxt = formatSpacingKm(z);
-      const gridKey = `${spacingM}:${center.lat.toFixed(2)}:${center.lon.toFixed(2)}:${weatherHourOffset}`;
+      const center = currentFix ? { lat: currentFix.lat, lon: currentFix.lon } : map.getCenter();
       const now = Date.now();
-
-      if (!force && gridKey === weatherGridKey && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000 && weatherDataCache && weatherDataCache.length) {
+      if (!force && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000 && weatherDataCache && weatherDataCache.length) {
         renderWeatherIcons();
         return;
       }
 
       weatherFetchInFlight = true;
-      weatherStatus.textContent = `Aggiornamento meteo (~${kmTxt} km)...`;
+      weatherStatus.textContent = 'Aggiornamento meteo (raggio 90 km)...';
 
-      const pts = buildWeatherGridPoints(bounds, z);
+      const pts = buildFixed90kmGrid(center);
       const collected = [];
 
       const parseEntry = (entry, fallbackPt) => {
@@ -5712,53 +5635,31 @@
       };
 
       try {
-        for (let i = 0; i < pts.length; i += 10) {
-          const batch = pts.slice(i, i + 10);
+        // Batch da 25 punti (molto più veloce e affidabile su Open-Meteo)
+        for (let i = 0; i < pts.length; i += 25) {
+          const batch = pts.slice(i, i + 25);
           const lats = batch.map(p => p.lat.toFixed(3)).join(',');
           const lons = batch.map(p => p.lon.toFixed(3)).join(',');
           const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,weather_code,precipitation_probability,precipitation&forecast_days=2&timezone=auto`;
-          let json = null;
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const tid = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
           try {
-            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            const tid = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
-            try {
-              const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
-              json = await res.json();
-            } finally {
-              if (tid !== null) clearTimeout(tid);
-            }
-          } catch (_) {
-            if (batch.length === 1) {
-              try { json = await fetchJsonp(url, 7000); } catch (__) {}
-            }
-          }
-          if (json) {
+            const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
             const arr = Array.isArray(json) ? json : [json];
             arr.forEach((entry, idx) => {
               const parsed = parseEntry(entry, batch[idx] || center);
               if (parsed) collected.push(parsed);
             });
+          } finally {
+            if (tid !== null) clearTimeout(tid);
           }
-        }
-
-        if (!collected.length) {
-          const fbUrl = `https://api.open-meteo.com/v1/forecast?latitude=${center.lat.toFixed(4)}&longitude=${center.lon.toFixed(4)}&current_weather=true`;
-          let fbData = null;
-          try {
-            const fbRes = await fetch(fbUrl, { cache: 'no-store' });
-            if (fbRes.ok) fbData = await fbRes.json();
-          } catch (_) {
-            try { fbData = await fetchJsonp(fbUrl, 7000); } catch (__) {}
-          }
-          const parsed = parseEntry(fbData, { lat: center.lat, lon: center.lon });
-          if (parsed) collected.push(parsed);
         }
 
         if (!collected.length) throw new Error('no data');
 
         weatherDataCache = collected;
-        weatherGridKey = gridKey;
         weatherLastFetchTs = now;
         weatherLastCenter = { lat: center.lat, lon: center.lon };
         renderWeatherIcons();
@@ -5770,15 +5671,6 @@
         weatherFetchInFlight = false;
       }
     }
-
-    map.on('moveend zoomend', () => {
-      if (!weatherEnabled) return;
-      weatherStatus.textContent = `Passo ~${formatSpacingKm(map.getZoom())} km...`;
-      if (weatherMoveDebounce !== null) clearTimeout(weatherMoveDebounce);
-      weatherMoveDebounce = setTimeout(() => {
-        fetchWeather50km(true);
-      }, 300);
-    });
 
     weatherBtn.addEventListener('click', () => {
       weatherEnabled = !weatherEnabled;
@@ -5799,6 +5691,7 @@
         weatherOffsetBtns.forEach(b => b.classList.toggle('active', b === btn));
         fetchWeather50km(true);
       });
+    });
     });
 
     demFilterToggleBtn.addEventListener('click', () => {
