@@ -1,9 +1,9 @@
 {
-  "version": 30,
-  "label": "v30",
+  "version": 31,
+  "label": "v31",
   "date": "2026-12-29",
-  "notes": "Meteo v30: griglia ridotta a 9 punti in chiamata singola",
+  "notes": "Hotfix v31: rimossa chiusura doppia nel blocco meteo",
   "changes": [
-    "Meteo v30: griglia ridotta a 9 punti (passo 30 km) in una singola chiamata Open-Meteo per evitare blocchi e timeout."
+    "Hotfix v31: rimossa chiusura doppia }); nel blocco meteo che bloccava mappa e pulsanti."
   ]
 }

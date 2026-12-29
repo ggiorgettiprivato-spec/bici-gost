@@ -1564,7 +1564,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v30 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v31 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1684,14 +1684,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 30;
-    const APP_VERSION_LABEL = 'v30';
+    const APP_VERSION = 31;
+    const APP_VERSION_LABEL = 'v31';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Meteo v30: griglia ridotta a 9 punti (passo 30 km) in una singola chiamata Open-Meteo per evitare blocchi e timeout.'
+      'Hotfix v31: rimossa chiusura doppia }); nel blocco meteo che bloccava mappa e pulsanti.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -4245,7 +4245,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v30" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v31" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5681,7 +5681,6 @@
         weatherOffsetBtns.forEach(b => b.classList.toggle('active', b === btn));
         fetchWeather50km(true);
       });
-    });
     });
 
     demFilterToggleBtn.addEventListener('click', () => {
