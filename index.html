@@ -591,7 +591,7 @@
     }
 
     /* Riquadro cardio visibile SOLO dentro la schermata di blocco attiva */
-    .lock-hr-box {
+    #touchLockOverlay .lock-hr-box {
       display: none !important;
     }
     #touchLockOverlay.active .lock-hr-box {
@@ -927,7 +927,7 @@
   <header>
     <div class="brand">
       <span>Bici Ghost</span>
-      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v44</span>
+      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v45</span>
     </div>
     <div class="hdr-right">
       <button id="installBtn" class="btn-mini" type="button">Installa</button>
@@ -1535,7 +1535,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v44 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v45 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1653,14 +1653,15 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 44;
-    const APP_VERSION_LABEL = 'v44';
+    const APP_VERSION = 45;
+    const APP_VERSION_LABEL = 'v45';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Blocco v44: riquadro cardio (BPM, batteria fascia e grafico FC) nascosto fuori dal blocco e visibile solo dentro la schermata di blocco.'
+      'Blocco v45: corretta specificità CSS del riquadro cardio per mostrare il grafico dentro il blocco.',
+      'Meteo v45: aggiunta fascia adattiva ~9.5 km (zoom 11–12) e 24 km (zoom 9–10).'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -3264,7 +3265,7 @@
     function enterTouchLock() {
       touchLocked = true;
       touchLockOverlay.classList.add('active');
-      if (lockHrBox) lockHrBox.style.display = 'flex';
+      if (lockHrBox) lockHrBox.style.removeProperty('display');
       updateLockHrUI(false);
       setTimeout(() => { if (touchLocked) updateLockHrUI(false); }, 180);
       btnLock.classList.add('locked');
@@ -3293,7 +3294,7 @@
       cancelUnlockHold();
       touchLocked = false;
       touchLockOverlay.classList.remove('active');
-      if (lockHrBox) lockHrBox.style.display = 'none';
+      if (lockHrBox) lockHrBox.style.removeProperty('display');
       btnLock.classList.remove('locked');
       btnLock.textContent = '🔒 Blocca';
       try {
@@ -4131,7 +4132,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v44" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v45" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5410,11 +5411,16 @@
 
       let rings;
       if (zoom >= 13) {
-        rings = [{ r: 3000, count: 4, shift: 0 }];
-      } else if (zoom >= 10) {
+        rings = [{ r: 3500, count: 4, shift: 0 }];
+      } else if (zoom >= 11) {
+        rings = [
+          { r: 5000, count: 4, shift: 0 },
+          { r: 9500, count: 4, shift: Math.PI / 4 }
+        ];
+      } else if (zoom >= 9) {
         rings = [
           { r: 12000, count: 4, shift: 0 },
-          { r: 25000, count: 4, shift: Math.PI / 4 }
+          { r: 24000, count: 4, shift: Math.PI / 4 }
         ];
       } else {
         rings = [
@@ -5461,7 +5467,7 @@
         weatherLayer.addTo(map);
       }
       const lbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
-      const rangeLbl = z >= 13 ? 'zoom locale' : (z >= 10 ? 'raggio 25 km' : 'raggio 90 km');
+      const rangeLbl = z >= 13 ? 'zoom locale' : (z >= 11 ? 'raggio ~9.5 km' : (z >= 9 ? 'raggio 24 km' : 'raggio 90 km'));
       weatherStatus.textContent = shown > 0
         ? `${rangeLbl} · ${lbl} (${shown} pt)`
         : `${rangeLbl} · ${lbl}: sole`;
@@ -5475,7 +5481,7 @@
       }
       const c = getWeatherCenterSafe();
       const z = map.getZoom();
-      const zBucket = z >= 13 ? 3 : (z >= 10 ? 2 : 1);
+      const zBucket = z >= 13 ? 4 : (z >= 11 ? 3 : (z >= 9 ? 2 : 1));
       const now = Date.now();
       if (!force && weatherLastFetchTs && (now - weatherLastFetchTs) < 10 * 60 * 1000 &&
           weatherLastCenter && weatherLastCenter.bucket === zBucket &&
@@ -5520,7 +5526,7 @@
       map.on('zoomend', () => {
         if (!weatherEnabled) return;
         const z = map.getZoom();
-        const zBucket = z >= 13 ? 3 : (z >= 10 ? 2 : 1);
+        const zBucket = z >= 13 ? 4 : (z >= 11 ? 3 : (z >= 9 ? 2 : 1));
         if (!weatherLastCenter || weatherLastCenter.bucket !== zBucket) {
           fetchWeather50km(true);
         } else {
