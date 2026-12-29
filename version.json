@@ -1,9 +1,10 @@
 {
-  "version": 37,
-  "label": "v37",
+  "version": 38,
+  "label": "v38",
   "date": "2026-12-29",
-  "notes": "Hotfix v37: sbloccata mappa e pulsanti all'apertura",
+  "notes": "Meteo 1 punto + versione in header",
   "changes": [
-    "Hotfix v37: ripristinata chiusura }); di weatherOffsetBtns.forEach che causava SyntaxError all'apertura."
+    "Meteo v38: ridotto a 1 punto solo (sul centro mappa/GPS) per testare la connessione, con errore esplicito tra parentesi.",
+    "Intestazione: aggiunta etichetta versione (v38) vicino a Bici Ghost in alto a sinistra."
   ]
 }
