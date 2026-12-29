@@ -1,9 +1,9 @@
 {
-  "version": 24,
-  "label": "v24",
-  "date": "2026-12-28",
-  "notes": "Meteo v24: controllo errori API e ripristino No collegamento",
+  "version": 25,
+  "label": "v25",
+  "date": "2026-12-29",
+  "notes": "Meteo v25: riscrittura adattiva allo zoom con fallback JSONP",
   "changes": [
-    "Meteo v24: controllo errori API Open-Meteo, ripristino messaggio No collegamento e pacchetto v24 pronto per il controllo."
+    "Meteo v25: modulo adattivo allo zoom riscritto con batch da 10, fallback current_weather e JSONP, icona + temperatura + pioggia."
   ]
 }
