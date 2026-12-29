@@ -1,9 +1,9 @@
 {
-  "version": 32,
-  "label": "v32",
+  "version": 33,
+  "label": "v33",
   "date": "2026-12-29",
-  "notes": "Meteo v32: fallback 1 punto + JSONP e diagnostica errore",
+  "notes": "Hotfix v33: sbloccata mappa e pulsanti",
   "changes": [
-    "Meteo v32: fallback su 1 punto (current_weather) + JSONP e motivo reale dell'errore in caso di No collegamento."
+    "Hotfix v33: rimossa chiusura doppia }); nel blocco meteo che bloccava mappa e pulsanti in v32."
   ]
 }
