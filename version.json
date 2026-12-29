@@ -1,9 +1,9 @@
 {
-  "version": 25,
-  "label": "v25",
+  "version": 26,
+  "label": "v26",
   "date": "2026-12-29",
-  "notes": "Meteo v25: riscrittura adattiva allo zoom con fallback JSONP",
+  "notes": "Hotfix v26: rimosso errore di sintassi che bloccava la pagina in v25",
   "changes": [
-    "Meteo v25: modulo adattivo allo zoom riscritto con batch da 10, fallback current_weather e JSONP, icona + temperatura + pioggia."
+    "Hotfix v26: corretto errore di sintassi JavaScript che bloccava mappa e pulsanti in v25."
   ]
 }
