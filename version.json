@@ -1,9 +1,9 @@
 {
-  "version": 36,
-  "label": "v36",
+  "version": 37,
+  "label": "v37",
   "date": "2026-12-29",
-  "notes": "Hotfix v36: sbloccata mappa e pulsanti all'apertura",
+  "notes": "Hotfix v37: sbloccata mappa e pulsanti all'apertura",
   "changes": [
-    "Hotfix v36: rimossa chiusura doppia }); nel blocco meteo che bloccava mappa e pulsanti all'apertura."
+    "Hotfix v37: ripristinata chiusura }); di weatherOffsetBtns.forEach che causava SyntaxError all'apertura."
   ]
 }

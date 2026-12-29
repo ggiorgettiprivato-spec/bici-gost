@@ -1531,7 +1531,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v36 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v37 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1649,14 +1649,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 36;
-    const APP_VERSION_LABEL = 'v36';
+    const APP_VERSION = 37;
+    const APP_VERSION_LABEL = 'v37';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Hotfix v36: rimossa chiusura doppia }); nel blocco meteo che bloccava mappa e pulsanti all\'apertura.'
+      'Hotfix v37: ripristinata chiusura }); di weatherOffsetBtns.forEach che causava SyntaxError all\'apertura.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -4125,7 +4125,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v36" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v37" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -5499,6 +5499,7 @@
         weatherOffsetBtns.forEach(b => b.classList.toggle('active', b === btn));
         renderWeatherIcons();
       });
+    });
 
     demFilterToggleBtn.addEventListener('click', () => {
       demFilterEnabled = !demFilterEnabled;
