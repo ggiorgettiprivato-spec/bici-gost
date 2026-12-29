@@ -1,9 +1,9 @@
 {
-  "version": 41,
-  "label": "v41",
+  "version": 42,
+  "label": "v42",
   "date": "2026-12-29",
-  "notes": "Hotfix v41: rimossa chiusura doppia nel meteo 13 punti",
+  "notes": "Meteo adattivo v42 con fix GPS spento",
   "changes": [
-    "Hotfix v41: rimossa chiusura doppia }); dopo weatherOffsetBtns.forEach che bloccava mappa e tasti in v40."
+    "Meteo v42: ripristinata griglia adattiva allo zoom (locale / 25 km / 90 km) con fix lng->lon per GPS spento e sintassi verificata."
   ]
 }
