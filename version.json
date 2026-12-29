@@ -1,10 +1,9 @@
 {
-  "version": 38,
-  "label": "v38",
+  "version": 39,
+  "label": "v39",
   "date": "2026-12-29",
-  "notes": "Meteo 1 punto + versione in header",
+  "notes": "Hotfix v39: corretto bug meteo con GPS spento (lng vs lon)",
   "changes": [
-    "Meteo v38: ridotto a 1 punto solo (sul centro mappa/GPS) per testare la connessione, con errore esplicito tra parentesi.",
-    "Intestazione: aggiunta etichetta versione (v38) vicino a Bici Ghost in alto a sinistra."
+    "Hotfix v39: corretto bug c.lon vs c.lng su map.getCenter() che bloccava il meteo con GPS spento."
   ]
 }
