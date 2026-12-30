@@ -957,7 +957,7 @@
   <header>
     <div class="brand">
       <span>Bici Ghost</span>
-      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v48</span>
+      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v49</span>
     </div>
     <div class="hdr-right">
       <button id="installBtn" class="btn-mini" type="button">Installa</button>
@@ -1223,7 +1223,7 @@
       <div class="saver-row">
         <div class="saver-row-text">
           <span class="saver-row-title">Smorza sbalzi GPS in tempo reale</span>
-          <span class="saver-row-sub">Quando sei online usa la quota del terreno (Copernicus DEM 90 m via Open-Meteo) per attenuare i picchi verticali anomali del GPS.</span>
+          <span class="saver-row-sub">Quando sei online usa i tasselli DEM ad alta risoluzione (AWS Terrarium ~7 m) fusi con un Filtro di Kalman 1D per pendenza e dislivello precisi.</span>
         </div>
         <button id="demFilterToggleBtn" class="switch-btn on" type="button" aria-pressed="true">ON</button>
       </div>
@@ -1321,6 +1321,10 @@
         <div class="sum-card rec-card" id="sumRecoveryCard">
           <div class="lbl">Recupero 1 min</div>
           <div class="val" id="sumRecovery">-- <span class="unit">bpm</span></div>
+        </div>
+        <div class="sum-card" id="sumBioAgeCard">
+          <div class="lbl">Età biologica</div>
+          <div class="val" id="sumBioAge">-- <span class="unit">anni</span></div>
         </div>
       </div>
 
@@ -1565,7 +1569,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v48 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v49 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1686,14 +1690,15 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 48;
-    const APP_VERSION_LABEL = 'v48';
+    const APP_VERSION = 49;
+    const APP_VERSION_LABEL = 'v49';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Risparmio energia v48: aggiunta riga cardio dedicata (BPM e batteria fascia) in bianco su nero dentro #powerSaverOverlay.'
+      'Pendenza v49: integrata Soluzione 2 (tasselli DEM AWS Terrarium ~7 m + Filtro di Kalman 1D live) per pendenza e dislivello stabili.',
+      'Riepilogo v49: aggiunta stima Età biologica e abilitato il calcolo FTP stimato anche per E-bike (quota gambe).'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -2517,7 +2522,7 @@
     let saverEnabled = loadSaverPref();
     let saverActive = false;
 
-    // Stato filtro live quota da mappa (Open-Meteo / Copernicus DEM GLO-90)
+    // Stato filtro live quota da mappa (AWS Terrarium DEM ~7m + Kalman 1D)
     let demFilterEnabled = loadDemFilterPref();
     let demRef = null;            // { lat, lon, alt, dist, ts }
     let demOffsetBuf = [];
@@ -2525,6 +2530,122 @@
     let demFetchInFlight = false;
     let demLastFetchTs = 0;
     const demCache = new Map();
+    const terrariumTiles = new Map(); // key "z/x/y" -> { status, imgData }
+    const TERRARIUM_ZOOM = 14;
+    const TERRARIUM_MAX_TILES = 16;
+
+    // Stato Filtro di Kalman 1D: stato x = [quota_m, pendenza_m_per_m]
+    let kfInit = false;
+    let kfH = 0;
+    let kfG = 0;
+    let kfP00 = 4.0, kfP01 = 0.0, kfP11 = 0.01;
+    let kfLastDist = 0;
+    let kfPrevElevRef = null;
+
+    function resetKalmanSlope() {
+      kfInit = false;
+      kfH = 0;
+      kfG = 0;
+      kfP00 = 4.0; kfP01 = 0.0; kfP11 = 0.01;
+      kfLastDist = totalDist;
+      kfPrevElevRef = null;
+    }
+
+    function latLonToTerrariumPixel(lat, lon, z) {
+      const n = Math.pow(2, z);
+      const xFloat = ((lon + 180) / 360) * n;
+      const latRad = lat * Math.PI / 180;
+      const yFloat = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+      const tx = Math.floor(xFloat);
+      const ty = Math.floor(yFloat);
+      const px = Math.max(0, Math.min(255, Math.floor((xFloat - tx) * 256)));
+      const py = Math.max(0, Math.min(255, Math.floor((yFloat - ty) * 256)));
+      return { key: `${z}/${tx}/${ty}`, tx, ty, px, py };
+    }
+
+    function requestTerrariumTile(z, tx, ty, key) {
+      if (terrariumTiles.has(key) || navigator.onLine === false) return;
+      if (terrariumTiles.size >= TERRARIUM_MAX_TILES) {
+        const firstK = terrariumTiles.keys().next().value;
+        if (firstK !== undefined) terrariumTiles.delete(firstK);
+      }
+      terrariumTiles.set(key, { status: 'loading', imgData: null });
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const cv = document.createElement('canvas');
+          cv.width = 256;
+          cv.height = 256;
+          const ctx = cv.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const data = ctx.getImageData(0, 0, 256, 256).data;
+          terrariumTiles.set(key, { status: 'ready', imgData: data });
+          updateDemStatusText();
+        } catch (_) {
+          terrariumTiles.set(key, { status: 'err', imgData: null });
+        }
+      };
+      img.onerror = () => {
+        terrariumTiles.set(key, { status: 'err', imgData: null });
+      };
+      img.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${tx}/${ty}.png`;
+    }
+
+    function getTerrariumElevation(lat, lon) {
+      if (!demFilterEnabled || demoMode) return null;
+      const info = latLonToTerrariumPixel(lat, lon, TERRARIUM_ZOOM);
+      const entry = terrariumTiles.get(info.key);
+      if (!entry) {
+        requestTerrariumTile(TERRARIUM_ZOOM, info.tx, info.ty, info.key);
+        return null;
+      }
+      if (entry.status !== 'ready' || !entry.imgData) return null;
+      const idx = (info.py * 256 + info.px) * 4;
+      const r = entry.imgData[idx];
+      const g = entry.imgData[idx + 1];
+      const b = entry.imgData[idx + 2];
+      const ele = (r * 256 + g + b / 256) - 32768;
+      return (isFinite(ele) && ele > -500 && ele < 9000) ? ele : null;
+    }
+
+    function stepKalmanSlope(curDist, measAlt, isHighResDem) {
+      if (!isFinite(measAlt)) return null;
+      if (!kfInit) {
+        kfInit = true;
+        kfH = measAlt;
+        kfG = 0.0;
+        kfP00 = 4.0; kfP01 = 0.0; kfP11 = 0.01;
+        kfLastDist = curDist;
+        kfPrevElevRef = measAlt;
+        return { alt: kfH, slopePct: 0 };
+      }
+      const dd = Math.max(0, curDist - kfLastDist);
+      kfLastDist = curDist;
+      const dtDist = Math.max(dd, 0.5);
+
+      const qH = 0.02 * dtDist;
+      const qG = 2e-6 * dtDist;
+      kfH = kfH + kfG * dd;
+      const p00 = kfP00 + 2 * dd * kfP01 + dd * dd * kfP11 + qH;
+      const p01 = kfP01 + dd * kfP11;
+      const p11 = kfP11 + qG;
+
+      const innov = measAlt - kfH;
+      let rBase = isHighResDem ? 2.0 : 6.0;
+      if (Math.abs(innov) > 4.0) rBase *= 25.0;
+      const S = p00 + rBase;
+      const k0 = p00 / S;
+      const k1 = p01 / S;
+
+      kfH = kfH + k0 * innov;
+      kfG = Math.max(-0.25, Math.min(0.25, kfG + k1 * innov));
+      kfP00 = (1 - k0) * p00;
+      kfP01 = (1 - k0) * p01;
+      kfP11 = Math.max(1e-7, p11 - k1 * p01);
+
+      return { alt: kfH, slopePct: kfG * 100.0 };
+    }
     let saverTimerId = null;
     let lastActivityTs = Date.now();
     let mapNeedsSync = false;
@@ -2766,6 +2887,7 @@
     const sumEstFtp = document.getElementById('sumEstFtp');
     const sumRecoveryCard = document.getElementById('sumRecoveryCard');
     const sumRecovery = document.getElementById('sumRecovery');
+    const sumBioAge = document.getElementById('sumBioAge');
     const chartOverlayHrChk = document.getElementById('chartOverlayHr');
     const chartModeAlt = document.getElementById('chartModeAlt');
     const chartModeSlp = document.getElementById('chartModeSlp');
@@ -3110,21 +3232,33 @@
     function estimateRiderPowerW(speedKmh, slopePct, p) {
       const prof = p || profile;
       const bt = normalizeBikeType(prof.bikeType);
-      if (bt === 'ebike') return 0;
       const bp = bikeParams(bt);
       const m = prof.personWeightKg + prof.bikeWeightKg;
-      const v = Math.max(0, Number(speedKmh) || 0) / 3.6;
-      if (v < 1.5) return 0;
+      const spd = Math.max(0, Number(speedKmh) || 0);
+      const v = spd / 3.6;
+      if (v < 1.2) return 0;
       const theta = Math.atan((Number(slopePct) || 0) / 100);
       const pRoll = bp.crr * m * 9.81 * v * Math.cos(theta);
       const pGrav = m * 9.81 * v * Math.sin(theta);
       const pAero = 0.5 * 1.225 * bp.cda * v * v * v;
-      return Math.max(0, Math.min(1100, (pRoll + pGrav + pAero) / 0.96));
+      const pMech = Math.max(0, Math.min(1100, (pRoll + pGrav + pAero) / 0.96));
+      if (bt === 'ebike') {
+        const al = ASSIST_LEVELS[normalizeAssistLevel(prof.assistLevel)];
+        let taper = 1.0;
+        if (spd >= 26) taper = 0.0;
+        else if (spd > 24) taper = (26 - spd) / 2.0;
+        const kEff = al.factor * taper;
+        const pMotorRaw = kEff > 0 ? pMech * (kEff / (1 + kEff)) : 0;
+        const maxMotorW = Math.max(150, Math.min(1500, Number(prof.motorPowerW) || 500));
+        const pMotor = Math.min(maxMotorW, pMotorRaw);
+        return Math.max(0, pMech - pMotor);
+      }
+      return pMech;
     }
 
     function computeEstimatedFtpW(recs, p) {
       const prof = p || profile;
-      if (normalizeBikeType(prof.bikeType) === 'ebike' || !Array.isArray(recs) || recs.length < 10) return 0;
+      if (!Array.isArray(recs) || recs.length < 10) return 0;
       const powers = [];
       for (const r of recs) {
         const pw = estimateRiderPowerW(r.spd, r.slp, prof);
@@ -3178,6 +3312,41 @@
         if (drop > 0) return { drop: Math.round(drop), src: 'STOP' };
       }
       return null;
+    }
+
+    function computeBiologicalAge(summary, recs, prof, estFtpW, recDropObj) {
+      const p = prof || profile;
+      const chronoAge = Math.max(15, Math.min(100, Math.round(Number(p.age) || 45)));
+      const avgHr = Number(summary && summary.avgHr) || 0;
+      const maxHrObs = Number(summary && summary.maxHr) || 0;
+      const durSec = Number(summary && summary.durSec) || 0;
+      if (avgHr < 45 || durSec < 120) return null;
+
+      const refMax = getRefMaxHr(p);
+      const hrRatio = avgHr / Math.max(120, refMax);
+      const wPerKg = (estFtpW > 0 && p.personWeightKg > 30) ? (estFtpW / p.personWeightKg) : 0;
+
+      let delta = 0;
+      if (wPerKg > 0) {
+        delta -= (wPerKg - 2.2) * 4.5;
+      }
+      const elevRate = durSec > 0 ? ((Number(summary.elevM) || 0) / (durSec / 3600)) : 0;
+      const spdAvg = Number(summary.avgSpeedKmh) || 0;
+      const workScore = (spdAvg / 18) + (elevRate / 450);
+      if (workScore > 0.6 && hrRatio < 0.78) {
+        delta -= (0.78 - hrRatio) * 28;
+      } else if (workScore < 0.8 && hrRatio > 0.82) {
+        delta += (hrRatio - 0.82) * 25;
+      }
+      if (recDropObj && recDropObj.drop > 0) {
+        if (recDropObj.drop >= 25) delta -= 4;
+        else if (recDropObj.drop >= 18) delta -= 2;
+        else if (recDropObj.drop < 12) delta += 3;
+      }
+      if (maxHrObs > refMax) delta -= 1.5;
+
+      const clampedDelta = Math.max(-15, Math.min(12, delta));
+      return Math.max(18, Math.round(chronoAge + clampedDelta));
     }
 
     function onHrCharacteristicValueChanged(ev) {
@@ -3808,66 +3977,41 @@
         }
       }
 
-      // Richiedi quota terreno da mappa (throttled ~30 m / 3.5 s, solo se online e non Demo)
-      if (!demoMode && (accVal === null || accVal <= 40)) {
-        maybeFetchDemElevation(lat, lon, altQualityOk ? altVal : NaN, totalDist);
+      // Soluzione 2: Quota DEM ad alta risoluzione (AWS Terrarium ~7m) + Filtro di Kalman 1D live
+      let terrAlt = null;
+      if (!demoMode && demFilterEnabled && (accVal === null || accVal <= 40)) {
+        terrAlt = getTerrariumElevation(lat, lon);
+        if (terrAlt !== null) {
+          demRef = { lat, lon, alt: terrAlt, dist: totalDist, ts: Date.now() };
+          updateDemStatusText(`Terrarium DEM attivo: ${Math.round(terrAlt)} m (~7 m)`);
+        }
       }
 
-      // Pendenza ogni 30 m di strada percorsa usando media troncata (con smorzamento live da mappa se disponibile)
-      if (altQualityOk) {
-        slopeWinAlts.push(altFiltered);
-        slopeWinDists.push(totalDist);
-        const winSpan = totalDist - slopeWinStartDist;
-        if (winSpan >= SLOPE_STEP_M && slopeWinAlts.length >= 1) {
-          const avgAlt = trimmedMean(slopeWinAlts);
-          let distSum = 0;
-          for (let i = 0; i < slopeWinDists.length; i++) distSum += slopeWinDists[i];
-          const avgDist = distSum / slopeWinDists.length;
+      const measForKalman = terrAlt !== null ? terrAlt : (altQualityOk ? altVal : null);
+      if (measForKalman !== null) {
+        const kfRes = stepKalmanSlope(totalDist, measForKalman, terrAlt !== null);
+        if (kfRes) {
+          smoothAlt = kfRes.alt;
+          if (currentFix) currentFix.alt = kfRes.alt;
+          currentSlope = fmtSlopeInt(kfRes.slopePct);
+          if (currentSlope > maxSlope) maxSlope = currentSlope;
 
-          const freshDem = (!demoMode && demFilterEnabled && demRef &&
-            distMeters(demRef.lat, demRef.lon, lat, lon) <= 20)
-            ? { alt: demRef.alt, dist: demRef.dist }
-            : null;
-
-          if (slopePrevWin === null) {
-            slopePrevWin = { alt: avgAlt, dist: avgDist, dem: freshDem };
+          if (kfPrevElevRef === null) {
+            kfPrevElevRef = kfRes.alt;
           } else {
-            const dSlope = avgDist - slopePrevWin.dist;
-            if (dSlope >= SLOPE_STEP_M * 0.5) {
-              let dAlt = avgAlt - slopePrevWin.alt;
-              let rawGrade = (dAlt / dSlope) * 100;
-              if (freshDem && slopePrevWin.dem) {
-                const demDist = freshDem.dist - slopePrevWin.dem.dist;
-                if (demDist >= 25) {
-                  const demGrade = ((freshDem.alt - slopePrevWin.dem.alt) / demDist) * 100;
-                  if (isFinite(demGrade) && Math.abs(demGrade) <= 35) {
-                    const damped = dampenGradeWithDem(rawGrade, demGrade);
-                    if (damped !== rawGrade) {
-                      rawGrade = damped;
-                      dAlt = (rawGrade / 100) * dSlope;
-                    }
-                  }
-                }
+            const dElev = kfRes.alt - kfPrevElevRef;
+            if (dElev >= 1.5) {
+              elevGain += dElev;
+              if (currentSlope >= 1) {
+                elevGainUphill += dElev;
+                distUphill += Math.max(1, dElev / Math.max(0.01, currentSlope / 100));
               }
-              if (isFinite(rawGrade) && Math.abs(rawGrade) <= 35) {
-                currentSlope = fmtSlopeInt(rawGrade);
-                if (currentSlope > maxSlope) maxSlope = currentSlope;
-                if (dAlt > 0.4) {
-                  elevGain += dAlt;
-                  if (currentSlope >= 1) {
-                    elevGainUphill += dAlt;
-                    distUphill += dSlope;
-                  }
-                } else if (dAlt < -0.4) {
-                  elevLoss += Math.abs(dAlt);
-                }
-              }
-              slopePrevWin = { alt: avgAlt, dist: avgDist, dem: freshDem };
+              kfPrevElevRef = kfRes.alt;
+            } else if (dElev <= -1.5) {
+              elevLoss += Math.abs(dElev);
+              kfPrevElevRef = kfRes.alt;
             }
           }
-          slopeWinStartDist = totalDist;
-          slopeWinAlts = [];
-          slopeWinDists = [];
         }
       }
 
@@ -4178,7 +4322,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v48" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v49" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -4483,6 +4627,7 @@
         sumMeta.textContent = data && data.kind === 'current' && records.length === 0
           ? 'Nessun dato ancora registrato: avvia un giro (o Demo) da Mappa.'
           : 'Dati insufficienti per disegnare il grafico.';
+        if (sumBioAge) sumBioAge.innerHTML = '-- <span class="unit">anni</span>';
         sumAvgHrCard.classList.remove('visible');
         sumMaxHrCard.classList.remove('visible');
         sumBtnSave.disabled = records.length === 0 || data.kind !== 'current';
@@ -4519,6 +4664,10 @@
       sumRecoveryCard.classList.toggle('visible', !!rec);
       if (rec) {
         sumRecovery.innerHTML = `-${rec.drop} <span class="unit">bpm (${rec.src})</span>`;
+      }
+      if (sumBioAge) {
+        const bioAge = computeBiologicalAge(s, data.records, p, estFtp, rec);
+        sumBioAge.innerHTML = bioAge !== null ? `${bioAge} <span class="unit">anni</span>` : `-- <span class="unit">anni</span>`;
       }
 
       const dateTxt = s.date ? `${s.date.replace('_', ' ')} · ` : '';
@@ -5069,6 +5218,7 @@
       slopeWinAlts = [];
       slopeWinDists = [];
       slopePrevWin = null;
+      resetKalmanSlope();
       demRef = null;
       demOffsetBuf = [];
       demOffset = null;
@@ -5119,6 +5269,7 @@
         slopeWinAlts = [];
         slopeWinDists = [];
         slopePrevWin = null;
+        resetKalmanSlope();
         btnPause.textContent = 'PAUSA';
         setStatus('Registrazione ripresa');
       }

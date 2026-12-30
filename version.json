@@ -1,9 +1,10 @@
 {
-  "version": 48,
-  "label": "v48",
-  "date": "2026-12-29",
-  "notes": "Risparmio energia v48: cardio in bianco su nero",
+  "version": 49,
+  "label": "v49",
+  "date": "2026-12-30",
+  "notes": "Pendenza v49 (Terrarium DEM + Kalman 1D), Età biologica e FTP E-bike",
   "changes": [
-    "Risparmio energia v48: aggiunta riga cardio dedicata (BPM e batteria fascia) in bianco su nero dentro #powerSaverOverlay."
+    "Pendenza v49: integrata Soluzione 2 (tasselli DEM AWS Terrarium ~7 m + Filtro di Kalman 1D live) per pendenza e dislivello stabili.",
+    "Riepilogo v49: aggiunta stima Età biologica e abilitato il calcolo FTP stimato anche per E-bike (quota gambe)."
   ]
 }
