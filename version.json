@@ -1,11 +1,10 @@
 {
-  "version": 49,
-  "label": "v49",
+  "version": 50,
+  "label": "v50",
   "date": "2026-12-30",
-  "notes": "Pendenza v49 (Terrarium DEM + Kalman 1D), Età biologica e FTP E-bike",
+  "notes": "Analisi v50: Training Load, VO2max e ClimbPro su Ghost",
   "changes": [
-    "Pendenza v49: integrata Soluzione 2 (tasselli DEM AWS Terrarium ~7 m + Filtro di Kalman 1D live) per pendenza e dislivello stabili.",
-    "Riepilogo v49: aggiunta stima Età biologica e abilitato il calcolo FTP stimato anche per E-bike (quota gambe)."
+    "Analisi v50: aggiunti Training Load (TRIMP), stato Forma 7g/42g e VO2max stimato nel Riepilogo.",
+    "ClimbPro v50: rilevamento automatico delle salite sulla traccia Ghost con distanza residua, dislivello mancante e pendenza media live."
   ]
 }
- 

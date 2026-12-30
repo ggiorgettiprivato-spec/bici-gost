@@ -108,6 +108,16 @@
       color: #cbd5e1; font-size: 10px; border-radius: 5px; padding: 2px 6px;
       cursor: pointer;
     }
+    #climbProOverlay {
+      position: absolute; left: 10px; top: 92px; z-index: 500;
+      background: rgba(15, 23, 42, 0.93); border: 1px solid #f97316;
+      border-radius: 10px; padding: 6px 10px; font-size: 11.5px; display: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,.45); max-width: 220px;
+      font-variant-numeric: tabular-nums;
+    }
+    #climbProOverlay .cp-title { font-weight: 800; color: #fdba74; font-size: 11px; text-transform: uppercase; letter-spacing: .3px; }
+    #climbProOverlay .cp-main { font-size: 13.5px; font-weight: 800; color: #f8fafc; margin-top: 2px; }
+    #climbProOverlay .cp-sub { font-size: 11px; color: #cbd5e1; margin-top: 1px; }
     .marker-user {
       width: 18px; height: 18px; border-radius: 50%;
       background: #0ea5e9; border: 3px solid #fff;
@@ -957,7 +967,7 @@
   <header>
     <div class="brand">
       <span>Bici Ghost</span>
-      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v49</span>
+      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v50</span>
     </div>
     <div class="hdr-right">
       <button id="installBtn" class="btn-mini" type="button">Installa</button>
@@ -985,6 +995,11 @@
         <div>Ghost <b id="ghostGap">0 m</b></div>
         <div id="ghostInfo" style="color:#cbd5e1">0 km/h · 0%</div>
         <button id="clearGhostBtn" class="btn-clear-ghost" type="button">Rimuovi Ghost</button>
+      </div>
+      <div id="climbProOverlay" aria-live="polite">
+        <div class="cp-title" id="cpTitle">ClimbPro</div>
+        <div class="cp-main" id="cpMain">--</div>
+        <div class="cp-sub" id="cpSub">--</div>
       </div>
       <div id="replayBar" aria-live="polite">
         <div class="rpl-head">
@@ -1326,6 +1341,18 @@
           <div class="lbl">Età biologica</div>
           <div class="val" id="sumBioAge">-- <span class="unit">anni</span></div>
         </div>
+        <div class="sum-card" id="sumVo2Card">
+          <div class="lbl">VO2max stimato</div>
+          <div class="val" id="sumVo2">-- <span class="unit">ml/kg</span></div>
+        </div>
+        <div class="sum-card" id="sumTrimpCard">
+          <div class="lbl">Training Load</div>
+          <div class="val" id="sumTrimp">-- <span class="unit">TRIMP</span></div>
+        </div>
+        <div class="sum-card" id="sumFormCard">
+          <div class="lbl">Forma (7g / 42g)</div>
+          <div class="val sm" id="sumForm">--</div>
+        </div>
       </div>
 
       <div class="controls3">
@@ -1569,7 +1596,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v49 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v50 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1690,15 +1717,15 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 49;
-    const APP_VERSION_LABEL = 'v49';
+    const APP_VERSION = 50;
+    const APP_VERSION_LABEL = 'v50';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Pendenza v49: integrata Soluzione 2 (tasselli DEM AWS Terrarium ~7 m + Filtro di Kalman 1D live) per pendenza e dislivello stabili.',
-      'Riepilogo v49: aggiunta stima Età biologica e abilitato il calcolo FTP stimato anche per E-bike (quota gambe).'
+      'Analisi v50: aggiunti Training Load (TRIMP), stato Forma 7g/42g e VO2max stimato nel Riepilogo.',
+      'ClimbPro v50: rilevamento automatico delle salite sulla traccia Ghost con distanza residua, dislivello mancante e pendenza media live.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -2334,6 +2361,7 @@
           avgSlope: summary.avgSlope,
           maxSlope: summary.maxSlope,
           calories: summary.calories,
+          trimp: summary.trimp || 0,
           avgHr: summary.avgHr || 0,
           maxHr: summary.maxHr || 0,
           maxHrRef: summary.maxHrRef || 0,
@@ -2888,6 +2916,13 @@
     const sumRecoveryCard = document.getElementById('sumRecoveryCard');
     const sumRecovery = document.getElementById('sumRecovery');
     const sumBioAge = document.getElementById('sumBioAge');
+    const sumVo2 = document.getElementById('sumVo2');
+    const sumTrimp = document.getElementById('sumTrimp');
+    const sumForm = document.getElementById('sumForm');
+    const elClimbProOverlay = document.getElementById('climbProOverlay');
+    const elCpTitle = document.getElementById('cpTitle');
+    const elCpMain = document.getElementById('cpMain');
+    const elCpSub = document.getElementById('cpSub');
     const chartOverlayHrChk = document.getElementById('chartOverlayHr');
     const chartModeAlt = document.getElementById('chartModeAlt');
     const chartModeSlp = document.getElementById('chartModeSlp');
@@ -3347,6 +3382,185 @@
 
       const clampedDelta = Math.max(-15, Math.min(12, delta));
       return Math.max(18, Math.round(chronoAge + clampedDelta));
+    }
+
+    // --- Training Load (TRIMP Banister), Forma 7g/42g e VO2max stimato ---
+    function computeRideTrimp(recs, summary, prof) {
+      const p = prof || profile;
+      const refMax = getRefMaxHr(p);
+      const hrRest = 60;
+      const sex = normalizeSex(p.sex);
+      const kSex = sex === 'female' ? 1.67 : 1.92;
+      let trimp = 0;
+      let validSec = 0;
+
+      if (Array.isArray(recs) && recs.length >= 2) {
+        for (let i = 0; i < recs.length; i++) {
+          const hr = Number(recs[i] && recs[i].hr) || 0;
+          if (hr < 45 || hr > 230) continue;
+          let dt = 1;
+          if (i > 0) {
+            const rawDt = (Number(recs[i].s) || 0) - (Number(recs[i - 1].s) || 0);
+            if (rawDt > 0 && rawDt <= 10) dt = rawDt;
+          }
+          const hrr = Math.max(0, Math.min(1.1, (hr - hrRest) / Math.max(40, refMax - hrRest)));
+          trimp += (dt / 60) * hrr * 0.64 * Math.exp(kSex * hrr);
+          validSec += dt;
+        }
+      }
+      if (validSec >= 30) return Math.round(trimp);
+
+      // Fallback da riepilogo se non ci sono i punti ma c'è FC media
+      const avgHr = Number(summary && summary.avgHr) || 0;
+      const durSec = Number(summary && summary.durSec) || 0;
+      if (avgHr >= 45 && durSec >= 60) {
+        const hrr = Math.max(0, Math.min(1.1, (avgHr - hrRest) / Math.max(40, refMax - hrRest)));
+        return Math.round((durSec / 60) * hrr * 0.64 * Math.exp(kSex * hrr));
+      }
+      return 0;
+    }
+
+    function computeEstimatedVo2max(summary, prof, estFtpW) {
+      const p = prof || profile;
+      const wKg = (estFtpW > 0 && p.personWeightKg > 30) ? (estFtpW / p.personWeightKg) : 0;
+      if (wKg >= 0.8) {
+        // Stima ciclistica: VO2max ~= 10.8 * (FTP / 0.75 / kg) + 7 (tarata prudente)
+        const vo2 = 10.8 * (wKg / 0.75) + 7;
+        return Math.max(22, Math.min(82, Math.round(vo2)));
+      }
+      // Fallback Uth-Sorensen (15.3 * HRmax / HRrest stimata) se c'è solo cardio
+      const avgHr = Number(summary && summary.avgHr) || 0;
+      if (avgHr >= 45) {
+        const refMax = getRefMaxHr(p);
+        const estRest = Math.max(48, Math.min(75, 62));
+        return Math.max(22, Math.min(70, Math.round(15.3 * (refMax / estRest))));
+      }
+      return 0;
+    }
+
+    function computeTrainingForm7d42d(currentTrimp) {
+      const rides = loadRideIndex();
+      const nowMs = Date.now();
+      const dayMs = 86400000;
+      let load7 = Math.max(0, Number(currentTrimp) || 0);
+      let load42 = Math.max(0, Number(currentTrimp) || 0);
+
+      for (const r of rides) {
+        const tMs = resolveStartMsFromSummary(r);
+        const ageDays = (nowMs - tMs) / dayMs;
+        if (!isFinite(ageDays) || ageDays < 0 || ageDays > 42) continue;
+        const rTrimp = (r.trimp !== undefined && r.trimp > 0)
+          ? Number(r.trimp)
+          : computeRideTrimp(null, r, r.profile || profile);
+        if (rTrimp <= 0) continue;
+        if (ageDays <= 7) load7 += rTrimp;
+        load42 += rTrimp;
+      }
+
+      const atl = load7 / 7;   // Fatica media giornaliera 7 gg
+      const ctl = load42 / 42; // Forma media giornaliera 42 gg
+      if (atl <= 0 && ctl <= 0) return { label: '--', atl: 0, ctl: 0 };
+      const ratio = ctl > 1 ? (atl / ctl) : 1;
+      let status = 'Ottimale';
+      if (ratio > 1.35) status = 'Affaticato';
+      else if (ratio < 0.75) status = 'Riposato';
+      return { label: `${Math.round(atl)} / ${Math.round(ctl)} · ${status}`, atl, ctl };
+    }
+
+    // --- ClimbPro basato sulla traccia Ghost ---
+    let ghostClimbs = []; // [{ startDist, endDist, startAlt, endAlt, gain, avgSlope }]
+
+    function detectGhostClimbs(recs) {
+      const climbs = [];
+      if (!Array.isArray(recs) || recs.length < 10) return climbs;
+
+      let inClimb = false;
+      let cStartIdx = 0;
+      let flatDist = 0;
+
+      for (let i = 1; i < recs.length; i++) {
+        const slp = Number(recs[i].slp) || 0;
+        const dd = Math.max(0, (recs[i].dist || 0) - (recs[i - 1].dist || 0));
+        if (!inClimb) {
+          if (slp >= 3) {
+            inClimb = true;
+            cStartIdx = i - 1;
+            flatDist = 0;
+          }
+        } else {
+          if (slp < 2) flatDist += dd;
+          else flatDist = 0;
+
+          if (flatDist >= 120 || i === recs.length - 1) {
+            const endIdx = flatDist >= 120 ? Math.max(cStartIdx + 1, i - 1) : i;
+            const dLen = (recs[endIdx].dist || 0) - (recs[cStartIdx].dist || 0);
+            const gain = (recs[endIdx].alt || 0) - (recs[cStartIdx].alt || 0);
+            if (dLen >= 150 && gain >= 10) {
+              const avgS = (gain / dLen) * 100;
+              if (avgS >= 3.0) {
+                climbs.push({
+                  startDist: recs[cStartIdx].dist || 0,
+                  endDist: recs[endIdx].dist || 0,
+                  startAlt: recs[cStartIdx].alt || 0,
+                  endAlt: recs[endIdx].alt || 0,
+                  gain: gain,
+                  avgSlope: avgS
+                });
+              }
+            }
+            inClimb = false;
+            flatDist = 0;
+          }
+        }
+      }
+      return climbs;
+    }
+
+    function updateClimbProUI(curDistM) {
+      if (!elClimbProOverlay) return;
+      if (!ghostClimbs || ghostClimbs.length === 0) {
+        elClimbProOverlay.style.display = 'none';
+        return;
+      }
+      const d = Math.max(0, Number(curDistM) || 0);
+      let activeIdx = -1;
+      let nextIdx = -1;
+
+      for (let i = 0; i < ghostClimbs.length; i++) {
+        const c = ghostClimbs[i];
+        if (d >= c.startDist - 30 && d <= c.endDist) {
+          activeIdx = i;
+          break;
+        }
+        if (d < c.startDist && nextIdx === -1) {
+          nextIdx = i;
+        }
+      }
+
+      if (activeIdx !== -1) {
+        const c = ghostClimbs[activeIdx];
+        const remDist = Math.max(0, c.endDist - d);
+        const frac = Math.max(0, Math.min(1, remDist / Math.max(1, c.endDist - c.startDist)));
+        const remGain = Math.round(c.gain * frac);
+        const distTxt = remDist >= 1000 ? `${(remDist / 1000).toFixed(2)} km` : `${Math.round(remDist)} m`;
+        elCpTitle.textContent = `ClimbPro · Salita ${activeIdx + 1}/${ghostClimbs.length}`;
+        elCpMain.textContent = `Mancano ${distTxt} · +${remGain} m`;
+        elCpSub.textContent = `Pend. media ${c.avgSlope.toFixed(1)}%`;
+        elClimbProOverlay.style.display = 'block';
+      } else if (nextIdx !== -1) {
+        const c = ghostClimbs[nextIdx];
+        const toStart = Math.max(0, c.startDist - d);
+        const toTxt = toStart >= 1000 ? `${(toStart / 1000).toFixed(2)} km` : `${Math.round(toStart)} m`;
+        elCpTitle.textContent = `ClimbPro · Prossima ${nextIdx + 1}/${ghostClimbs.length}`;
+        elCpMain.textContent = `Tra ${toTxt} (+${Math.round(c.gain)} m)`;
+        elCpSub.textContent = `Lunga ${Math.round(c.endDist - c.startDist)} m · media ${c.avgSlope.toFixed(1)}%`;
+        elClimbProOverlay.style.display = 'block';
+      } else {
+        elCpTitle.textContent = 'ClimbPro';
+        elCpMain.textContent = 'Tutte le salite completate!';
+        elCpSub.textContent = `${ghostClimbs.length} salite rilevate sul Ghost`;
+        elClimbProOverlay.style.display = 'block';
+      }
     }
 
     function onHrCharacteristicValueChanged(ev) {
@@ -4215,6 +4429,7 @@
           elGhostGap.className = gap >= 0 ? 'ahead' : 'behind';
           elGhostInfo.textContent = `${gp.spd.toFixed(1)} km/h · ${fmtSlopeInt(gp.slp)}%`;
           elGhostOverlay.style.display = 'block';
+          updateClimbProUI(totalDist);
         } else {
           mapNeedsSync = true;
         }
@@ -4242,6 +4457,7 @@
         avgSlope: getAvgUphillSlope(),
         maxSlope: maxSlope,
         calories: totalCalories,
+        trimp: computeRideTrimp(records, null, profile),
         avgHr: hrCount > 0 ? Math.round(hrSum / hrCount) : 0,
         maxHr: maxHr,
         maxHrRef: getRefMaxHr(profile),
@@ -4322,7 +4538,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v49" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v50" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -4513,6 +4729,7 @@
       ghostLabel = label || 'Ghost CSV';
       ghostMeta = res.summary;
       ghostIdx = 0;
+      ghostClimbs = detectGhostClimbs(ghostData);
       const coords = ghostData.map(p => [p.lat, p.lon]);
       if (ghostLine) map.removeLayer(ghostLine);
       if (ghostMarker) map.removeLayer(ghostMarker);
@@ -4527,6 +4744,7 @@
       elGhostGap.textContent = 'Pronto';
       elGhostGap.className = '';
       elGhostInfo.textContent = `${ghostData[ghostData.length - 1].s} s · ${(ghostData[ghostData.length - 1].dist / 1000).toFixed(2)} km`;
+      updateClimbProUI(totalDist);
       setStatus(`Ghost caricato: ${ghostLabel} · ${ghostData.length} punti`);
       ghostModal.classList.remove('open');
     }
@@ -4628,6 +4846,9 @@
           ? 'Nessun dato ancora registrato: avvia un giro (o Demo) da Mappa.'
           : 'Dati insufficienti per disegnare il grafico.';
         if (sumBioAge) sumBioAge.innerHTML = '-- <span class="unit">anni</span>';
+        if (sumVo2) sumVo2.innerHTML = '-- <span class="unit">ml/kg</span>';
+        if (sumTrimp) sumTrimp.innerHTML = '-- <span class="unit">TRIMP</span>';
+        if (sumForm) sumForm.textContent = computeTrainingForm7d42d(0).label;
         sumAvgHrCard.classList.remove('visible');
         sumMaxHrCard.classList.remove('visible');
         sumBtnSave.disabled = records.length === 0 || data.kind !== 'current';
@@ -4668,6 +4889,18 @@
       if (sumBioAge) {
         const bioAge = computeBiologicalAge(s, data.records, p, estFtp, rec);
         sumBioAge.innerHTML = bioAge !== null ? `${bioAge} <span class="unit">anni</span>` : `-- <span class="unit">anni</span>`;
+      }
+      const trimpVal = computeRideTrimp(data.records, s, p);
+      if (sumTrimp) {
+        sumTrimp.innerHTML = trimpVal > 0 ? `${trimpVal} <span class="unit">TRIMP</span>` : `-- <span class="unit">TRIMP</span>`;
+      }
+      if (sumVo2) {
+        const vo2 = computeEstimatedVo2max(s, p, estFtp);
+        sumVo2.innerHTML = vo2 > 0 ? `${vo2} <span class="unit">ml/kg</span>` : `-- <span class="unit">ml/kg</span>`;
+      }
+      if (sumForm) {
+        const formObj = computeTrainingForm7d42d(data.kind === 'current' ? trimpVal : 0);
+        sumForm.textContent = formObj.label;
       }
 
       const dateTxt = s.date ? `${s.date.replace('_', ' ')} · ` : '';
@@ -5327,6 +5560,8 @@
       if (ghostMarker) { map.removeLayer(ghostMarker); ghostMarker = null; }
       if (ghostLine) { map.removeLayer(ghostLine); ghostLine = null; }
       elGhostOverlay.style.display = 'none';
+      ghostClimbs = [];
+      if (elClimbProOverlay) elClimbProOverlay.style.display = 'none';
       setStatus('Ghost rimosso');
     });
 
