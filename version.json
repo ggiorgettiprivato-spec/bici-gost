@@ -1,10 +1,11 @@
 {
-  "version": 50,
-  "label": "v50",
-  "date": "2026-12-30",
-  "notes": "Analisi v50: Training Load, VO2max e ClimbPro su Ghost",
+  "version": 51,
+  "label": "v51",
+  "date": "2027-01-02",
+  "notes": "v51: Grafici TRIMP/VO2max, traccia colorata per pendenza, navigazione e ClimbPro/svolte su schermo nero",
   "changes": [
-    "Analisi v50: aggiunti Training Load (TRIMP), stato Forma 7g/42g e VO2max stimato nel Riepilogo.",
-    "ClimbPro v50: rilevamento automatico delle salite sulla traccia Ghost con distanza residua, dislivello mancante e pendenza media live."
+    "Riepilogo v51: aggiunte spiegazioni e grafici dedicati per Training Load (TRIMP) e VO2max.",
+    "Mappa v51: traccia live e Replay colorati in base alle fasce di pendenza.",
+    "Navigazione v51: indicazioni stradali (Bici, Auto, A piedi) verso un punto su mappa o Ghost, con frecce di svolta e ClimbPro anche sullo schermo nero."
   ]
 }

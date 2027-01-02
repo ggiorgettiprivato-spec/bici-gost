@@ -118,6 +118,52 @@
     #climbProOverlay .cp-title { font-weight: 800; color: #fdba74; font-size: 11px; text-transform: uppercase; letter-spacing: .3px; }
     #climbProOverlay .cp-main { font-size: 13.5px; font-weight: 800; color: #f8fafc; margin-top: 2px; }
     #climbProOverlay .cp-sub { font-size: 11px; color: #cbd5e1; margin-top: 1px; }
+    #navBtn {
+      position: absolute; left: 98px; bottom: 12px; z-index: 500;
+      border: 1px solid rgba(148,163,184,0.45); border-radius: 10px;
+      padding: 7px 10px; background: rgba(15, 23, 42, 0.92); color: var(--text);
+      font-size: 12px; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,.45);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    #navBtn.active { background: #16a34a; border-color: #4ade80; color: #052e16; }
+    #navBar {
+      position: absolute; left: 10px; right: 10px; top: 10px; z-index: 530;
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(15, 23, 42, 0.95); border: 1.5px solid #38bdf8;
+      border-radius: 12px; padding: 8px 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.55);
+      font-variant-numeric: tabular-nums;
+    }
+    #navBar.open { display: flex; }
+    .nav-arrow { font-size: 28px; line-height: 1; flex-shrink: 0; }
+    .nav-info { flex: 1; min-width: 0; }
+    .nav-dist { font-size: 15px; font-weight: 900; color: #38bdf8; }
+    .nav-text { font-size: 11.5px; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ps-extra-box {
+      width: 100%; max-width: 420px;
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 12px; padding: 8px 12px;
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(255,255,255,0.04);
+      font-variant-numeric: tabular-nums;
+    }
+    .ps-extra-box.visible { display: flex; }
+    .ps-extra-arrow { font-size: 32px; line-height: 1; }
+    .ps-extra-main { font-size: clamp(16px, 4.5vw, 22px); font-weight: 900; color: #ffffff; }
+    .ps-extra-sub { font-size: clamp(11px, 3vw, 14px); color: rgba(255,255,255,0.78); }
+    .mini-chart-wrap {
+      position: relative; width: 100%; height: 155px;
+      background: var(--card); border: 1px solid #1e293b; border-radius: 10px;
+      overflow: hidden;
+    }
+    .mini-chart-wrap canvas { display: block; width: 100%; height: 100%; }
+    .nav-mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .nav-mode-btn {
+      border: 1px solid #475569; background: var(--card); color: var(--text);
+      border-radius: 10px; padding: 12px 6px; font-size: 13px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .nav-mode-btn:active { background: #0284c7; border-color: #38bdf8; }
     .marker-user {
       width: 18px; height: 18px; border-radius: 50%;
       background: #0ea5e9; border: 3px solid #fff;
@@ -967,7 +1013,7 @@
   <header>
     <div class="brand">
       <span>Bici Ghost</span>
-      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v50</span>
+      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v51</span>
     </div>
     <div class="hdr-right">
       <button id="installBtn" class="btn-mini" type="button">Installa</button>
@@ -1022,7 +1068,16 @@
         </div>
       </div>
 
+      <div id="navBar" aria-live="polite">
+        <div class="nav-arrow" id="navArrow">⬆️</div>
+        <div class="nav-info">
+          <div class="nav-dist" id="navDist">--</div>
+          <div class="nav-text" id="navText">Calcolo percorso...</div>
+        </div>
+        <button id="navCloseBtn" class="rpl-close" type="button">Chiudi</button>
+      </div>
       <button id="weatherBtn" type="button">☁️ Meteo</button>
+      <button id="navBtn" type="button" title="Tocca un punto sulla mappa o sul Ghost per le indicazioni">🧭 Naviga</button>
       <div id="weatherBar">
         <div class="wx-top">
           <span id="weatherStatus">Meteo adattivo (Open-Meteo)</span>
@@ -1447,6 +1502,24 @@
         </div>
       </div>
     </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">Training Load (TRIMP) e Forma</h2>
+      <p class="panel-sub">Il <strong>TRIMP</strong> misura il carico interno dell'uscita combinando durata e intensità cardiaca. Il confronto tra la media degli ultimi <strong>7 giorni (Fatica)</strong> e quella degli ultimi <strong>42 giorni (Forma)</strong> indica se sei <em>Riposato</em>, <em>Ottimale</em> o <em>Affaticato</em>.</p>
+      <div class="mini-chart-wrap">
+        <canvas id="trimpChart"></canvas>
+      </div>
+      <div id="trimpChartNote" class="panel-sub">Storico TRIMP degli ultimi giri salvati (più il giro selezionato).</div>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">VO2max stimato (ml/kg/min)</h2>
+      <p class="panel-sub">Il <strong>VO2max</strong> indica la massima capacità aerobica ("cilindrata" del cuore e dei muscoli). È stimato dal rapporto potenza/peso (W/kg) o dai battiti: osservane il trend nel tempo. Valori tipici amatoriali: &lt;30 base, 31–38 discreto, 39–45 ottimo, &gt;45 eccellente.</p>
+      <div class="mini-chart-wrap">
+        <canvas id="vo2Chart"></canvas>
+      </div>
+      <div id="vo2ChartNote" class="panel-sub">Andamento VO2max stimato sugli ultimi giri salvati.</div>
+    </div>
   </section>
 
   <!-- SCHERMO 4: ISTRUZIONI E GUIDA RAPIDA -->
@@ -1596,7 +1669,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v50 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v51 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1660,6 +1733,20 @@
         <span class="ps-unit">km</span>
       </div>
     </div>
+    <div class="ps-extra-box" id="psClimbBox">
+      <div class="ps-extra-arrow">⛰️</div>
+      <div style="flex:1;min-width:0;">
+        <div class="ps-extra-main" id="psClimbMain">--</div>
+        <div class="ps-extra-sub" id="psClimbSub">ClimbPro</div>
+      </div>
+    </div>
+    <div class="ps-extra-box" id="psNavBox">
+      <div class="ps-extra-arrow" id="psNavArrow">⬆️</div>
+      <div style="flex:1;min-width:0;">
+        <div class="ps-extra-main" id="psNavDist">--</div>
+        <div class="ps-extra-sub" id="psNavText">Navigazione</div>
+      </div>
+    </div>
   </div>
 
   <!-- Overlay blocco tocchi anti-errore -->
@@ -1705,6 +1792,20 @@
     </div>
   </div>
 
+  <!-- Modale Scelta Mezzo Navigazione -->
+  <div id="navModeModal" class="modal-bg">
+    <div class="modal">
+      <h3>Indicazioni stradali</h3>
+      <p id="navModeDesc">Scegli come raggiungere il punto selezionato:</p>
+      <div class="nav-mode-grid">
+        <button id="navModeBike" class="nav-mode-btn" type="button"><span>🚴</span><span>Bici</span></button>
+        <button id="navModeCar" class="nav-mode-btn" type="button"><span>🚗</span><span>Auto</span></button>
+        <button id="navModeFoot" class="nav-mode-btn" type="button"><span>🚶</span><span>A piedi</span></button>
+      </div>
+      <button id="navModeCancel" class="btn-sec" type="button">Annulla</button>
+    </div>
+  </div>
+
   <!-- Modale Novità / Riepilogo Modifiche (chiusura manuale con pulsante) -->
   <div id="changelogModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle">
     <div class="modal">
@@ -1717,15 +1818,16 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 50;
-    const APP_VERSION_LABEL = 'v50';
+    const APP_VERSION = 51;
+    const APP_VERSION_LABEL = 'v51';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Analisi v50: aggiunti Training Load (TRIMP), stato Forma 7g/42g e VO2max stimato nel Riepilogo.',
-      'ClimbPro v50: rilevamento automatico delle salite sulla traccia Ghost con distanza residua, dislivello mancante e pendenza media live.'
+      'Riepilogo v51: aggiunte spiegazioni e grafici dedicati per Training Load (TRIMP) e VO2max.',
+      'Mappa v51: traccia live e Replay colorati in base alle fasce di pendenza.',
+      'Navigazione v51: indicazioni stradali (Bici, Auto, A piedi) verso un punto su mappa o Ghost, con frecce di svolta e ClimbPro anche sullo schermo nero.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -2362,6 +2464,7 @@
           maxSlope: summary.maxSlope,
           calories: summary.calories,
           trimp: summary.trimp || 0,
+          vo2max: summary.vo2max || 0,
           avgHr: summary.avgHr || 0,
           maxHr: summary.maxHr || 0,
           maxHrRef: summary.maxHrRef || 0,
@@ -2526,7 +2629,33 @@
     });
 
     const userMarker = L.marker(DEFAULT_COORDS, { icon: userIcon, zIndexOffset: 200 }).addTo(map);
-    const userLine = L.polyline([], { color: '#0284c7', weight: 5 }).addTo(map);
+    const userLine = L.layerGroup().addTo(map);
+    let userLineLastSeg = null; // { color, poly }
+    function resetUserLine() {
+      userLine.clearLayers();
+      userLineLastSeg = null;
+    }
+    function appendUserLinePoint(lat, lon, slopePct) {
+      const col = slopeBand(slopePct).line;
+      if (!userLineLastSeg) {
+        const poly = L.polyline([[lat, lon]], { color: col, weight: 5, opacity: 0.95 }).addTo(userLine);
+        userLineLastSeg = { color: col, poly, lastPt: [lat, lon] };
+      } else if (userLineLastSeg.color === col) {
+        userLineLastSeg.poly.addLatLng([lat, lon]);
+        userLineLastSeg.lastPt = [lat, lon];
+      } else {
+        const poly = L.polyline([userLineLastSeg.lastPt, [lat, lon]], { color: col, weight: 5, opacity: 0.95 }).addTo(userLine);
+        userLineLastSeg = { color: col, poly, lastPt: [lat, lon] };
+      }
+    }
+    function rebuildUserLineFromRecords() {
+      resetUserLine();
+      if (records.length > 0) {
+        for (const r of records) appendUserLinePoint(r.lat, r.lon, r.slp);
+      } else {
+        for (const pt of userPath) appendUserLinePoint(pt[0], pt[1], currentSlope);
+      }
+    }
 
     let ghostMarker = null;
     let ghostLine = null;
@@ -2923,6 +3052,29 @@
     const elCpTitle = document.getElementById('cpTitle');
     const elCpMain = document.getElementById('cpMain');
     const elCpSub = document.getElementById('cpSub');
+    const psClimbBox = document.getElementById('psClimbBox');
+    const psClimbMain = document.getElementById('psClimbMain');
+    const psClimbSub = document.getElementById('psClimbSub');
+    const psNavBox = document.getElementById('psNavBox');
+    const psNavArrow = document.getElementById('psNavArrow');
+    const psNavDist = document.getElementById('psNavDist');
+    const psNavText = document.getElementById('psNavText');
+    const navBtn = document.getElementById('navBtn');
+    const navBar = document.getElementById('navBar');
+    const navArrow = document.getElementById('navArrow');
+    const navDist = document.getElementById('navDist');
+    const navText = document.getElementById('navText');
+    const navCloseBtn = document.getElementById('navCloseBtn');
+    const navModeModal = document.getElementById('navModeModal');
+    const navModeDesc = document.getElementById('navModeDesc');
+    const navModeBike = document.getElementById('navModeBike');
+    const navModeCar = document.getElementById('navModeCar');
+    const navModeFoot = document.getElementById('navModeFoot');
+    const navModeCancel = document.getElementById('navModeCancel');
+    const trimpChart = document.getElementById('trimpChart');
+    const trimpChartNote = document.getElementById('trimpChartNote');
+    const vo2Chart = document.getElementById('vo2Chart');
+    const vo2ChartNote = document.getElementById('vo2ChartNote');
     const chartOverlayHrChk = document.getElementById('chartOverlayHr');
     const chartModeAlt = document.getElementById('chartModeAlt');
     const chartModeSlp = document.getElementById('chartModeSlp');
@@ -3537,6 +3689,7 @@
         }
       }
 
+      let mainTxt = '', subTxt = '';
       if (activeIdx !== -1) {
         const c = ghostClimbs[activeIdx];
         const remDist = Math.max(0, c.endDist - d);
@@ -3544,22 +3697,272 @@
         const remGain = Math.round(c.gain * frac);
         const distTxt = remDist >= 1000 ? `${(remDist / 1000).toFixed(2)} km` : `${Math.round(remDist)} m`;
         elCpTitle.textContent = `ClimbPro · Salita ${activeIdx + 1}/${ghostClimbs.length}`;
-        elCpMain.textContent = `Mancano ${distTxt} · +${remGain} m`;
-        elCpSub.textContent = `Pend. media ${c.avgSlope.toFixed(1)}%`;
+        mainTxt = `Mancano ${distTxt} · +${remGain} m`;
+        subTxt = `Pend. media ${c.avgSlope.toFixed(1)}%`;
+        elCpMain.textContent = mainTxt;
+        elCpSub.textContent = subTxt;
         elClimbProOverlay.style.display = 'block';
       } else if (nextIdx !== -1) {
         const c = ghostClimbs[nextIdx];
         const toStart = Math.max(0, c.startDist - d);
         const toTxt = toStart >= 1000 ? `${(toStart / 1000).toFixed(2)} km` : `${Math.round(toStart)} m`;
         elCpTitle.textContent = `ClimbPro · Prossima ${nextIdx + 1}/${ghostClimbs.length}`;
-        elCpMain.textContent = `Tra ${toTxt} (+${Math.round(c.gain)} m)`;
-        elCpSub.textContent = `Lunga ${Math.round(c.endDist - c.startDist)} m · media ${c.avgSlope.toFixed(1)}%`;
+        mainTxt = `Tra ${toTxt} (+${Math.round(c.gain)} m)`;
+        subTxt = `Lunga ${Math.round(c.endDist - c.startDist)} m · media ${c.avgSlope.toFixed(1)}%`;
+        elCpMain.textContent = mainTxt;
+        elCpSub.textContent = subTxt;
         elClimbProOverlay.style.display = 'block';
       } else {
         elCpTitle.textContent = 'ClimbPro';
-        elCpMain.textContent = 'Tutte le salite completate!';
-        elCpSub.textContent = `${ghostClimbs.length} salite rilevate sul Ghost`;
+        mainTxt = 'Salite completate!';
+        subTxt = `${ghostClimbs.length} salite rilevate sul Ghost`;
+        elCpMain.textContent = mainTxt;
+        elCpSub.textContent = subTxt;
         elClimbProOverlay.style.display = 'block';
+      }
+      if (psClimbBox && psClimbMain && psClimbSub) {
+        psClimbMain.textContent = mainTxt;
+        psClimbSub.textContent = subTxt;
+        psClimbBox.classList.add('visible');
+      }
+    }
+
+    // --- Navigazione stradale verso punto su mappa o Ghost (OSRM: Bici / Auto / A piedi) ---
+    let navPickMode = false;
+    let navPendingTarget = null; // { lat, lon, label }
+    let navActive = false;
+    let navSteps = [];
+    let navStepIdx = 0;
+    let navRouteLine = null;
+    let navDestMarker = null;
+
+    function maneuverToArrow(type, modifier) {
+      if (type === 'arrive') return '🏁';
+      if (type === 'roundabout' || type === 'rotary') return '🔄';
+      const mod = String(modifier || '');
+      if (mod.includes('sharp left')) return '↙️';
+      if (mod.includes('slight left')) return '↖️';
+      if (mod.includes('left')) return '⬅️';
+      if (mod.includes('sharp right')) return '↘️';
+      if (mod.includes('slight right')) return '↗️';
+      if (mod.includes('right')) return '➡️';
+      if (mod.includes('uturn')) return '↩️';
+      return '⬆️';
+    }
+
+    function maneuverToIt(type, modifier, name) {
+      const road = name ? ` su ${name}` : '';
+      if (type === 'arrive') return 'Sei arrivato a destinazione';
+      if (type === 'roundabout' || type === 'rotary') return `Alla rotonda${road}`;
+      const mod = String(modifier || '');
+      if (mod.includes('sharp left')) return `Svolta stretta a sinistra${road}`;
+      if (mod.includes('slight left')) return `Tieni la sinistra${road}`;
+      if (mod.includes('left')) return `Gira a sinistra${road}`;
+      if (mod.includes('sharp right')) return `Svolta stretta a destra${road}`;
+      if (mod.includes('slight right')) return `Tieni la destra${road}`;
+      if (mod.includes('right')) return `Gira a destra${road}`;
+      if (mod.includes('uturn')) return `Inversione a U${road}`;
+      return `Prosegui dritto${road}`;
+    }
+
+    function stopNavigation() {
+      navActive = false;
+      navSteps = [];
+      navStepIdx = 0;
+      if (navRouteLine) { map.removeLayer(navRouteLine); navRouteLine = null; }
+      if (navDestMarker) { map.removeLayer(navDestMarker); navDestMarker = null; }
+      if (navBar) navBar.classList.remove('open');
+      if (psNavBox) psNavBox.classList.remove('visible');
+    }
+
+    function updateNavigationProgress(lat, lon) {
+      if (!navActive || !navSteps.length) return;
+      while (navStepIdx < navSteps.length - 1) {
+        const st = navSteps[navStepIdx];
+        const dTo = distMeters(lat, lon, st.lat, st.lon);
+        if (dTo < 22) navStepIdx++;
+        else break;
+      }
+      const cur = navSteps[navStepIdx];
+      const d = Math.round(distMeters(lat, lon, cur.lat, cur.lon));
+      const dTxt = d >= 1000 ? `${(d / 1000).toFixed(2)} km` : `${d} m`;
+      if (navArrow) navArrow.textContent = cur.arrow;
+      if (navDist) navDist.textContent = cur.type === 'arrive' && d < 25 ? 'Arrivato!' : `Tra ${dTxt}`;
+      if (navText) navText.textContent = cur.text;
+      if (psNavBox && psNavArrow && psNavDist && psNavText) {
+        psNavArrow.textContent = cur.arrow;
+        psNavDist.textContent = cur.type === 'arrive' && d < 25 ? 'Arrivato!' : `Tra ${dTxt}`;
+        psNavText.textContent = cur.text;
+        psNavBox.classList.add('visible');
+      }
+    }
+
+    function openNavModePrompt(lat, lon, label) {
+      navPendingTarget = { lat, lon, label: label || 'punto selezionato' };
+      navPickMode = false;
+      if (navBtn) navBtn.classList.remove('active');
+      if (navModeDesc) {
+        navModeDesc.textContent = `Raggiungi ${navPendingTarget.label} (${lat.toFixed(4)}, ${lon.toFixed(4)}):`;
+      }
+      if (navModeModal) navModeModal.classList.add('open');
+    }
+
+    async function startNavigationRoute(mode) {
+      if (!navPendingTarget) return;
+      const dest = navPendingTarget;
+      if (navModeModal) navModeModal.classList.remove('open');
+      const start = getWeatherCenterSafe();
+      const prof = mode === 'driving' ? 'driving' : (mode === 'foot' ? 'foot' : 'cycling');
+      const modeLbl = prof === 'driving' ? 'Auto' : (prof === 'foot' ? 'A piedi' : 'Bici');
+      setStatus(`Calcolo percorso (${modeLbl})...`);
+      try {
+        const url = `https://router.project-osrm.org/route/v1/${prof}/${start.lon.toFixed(5)},${start.lat.toFixed(5)};${dest.lon.toFixed(5)},${dest.lat.toFixed(5)}?overview=full&geometries=geojson&steps=true`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const route = json && json.routes && json.routes[0];
+        if (!route || !route.geometry || !Array.isArray(route.geometry.coordinates)) throw new Error('Nessun percorso trovato');
+
+        stopNavigation();
+        const latlngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
+        navRouteLine = L.polyline(latlngs, { color: '#38bdf8', weight: 5, dashArray: '10, 8', opacity: 0.9 }).addTo(map);
+        navDestMarker = L.marker([dest.lat, dest.lon], {
+          icon: L.divIcon({ className: '', html: '<div style="font-size:22px;line-height:1;">🏁</div>', iconSize: [24, 24], iconAnchor: [12, 12] })
+        }).addTo(map);
+        map.fitBounds(navRouteLine.getBounds(), { padding: [36, 36] });
+
+        const leg = route.legs && route.legs[0];
+        const rawSteps = (leg && Array.isArray(leg.steps)) ? leg.steps : [];
+        navSteps = [];
+        for (let i = 1; i < rawSteps.length; i++) {
+          const st = rawSteps[i];
+          const man = st.maneuver || {};
+          const loc = man.location || [dest.lon, dest.lat];
+          navSteps.push({
+            lat: loc[1],
+            lon: loc[0],
+            type: man.type || '',
+            arrow: maneuverToArrow(man.type, man.modifier),
+            text: maneuverToIt(man.type, man.modifier, st.name)
+          });
+        }
+        if (navSteps.length === 0) {
+          navSteps.push({ lat: dest.lat, lon: dest.lon, type: 'arrive', arrow: '🏁', text: 'Destinazione' });
+        }
+        navActive = true;
+        navStepIdx = 0;
+        if (navBar) navBar.classList.add('open');
+        updateNavigationProgress(start.lat, start.lon);
+        const kmTot = ((route.distance || 0) / 1000).toFixed(2);
+        setStatus(`Navigazione ${modeLbl} avviata (${kmTot} km)`);
+      } catch (err) {
+        setStatus(`Indicazioni non disponibili: ${err && err.message ? err.message : 'errore rete'}`);
+      }
+    }
+
+    // --- Grafici Training Load (TRIMP) e VO2max nel Riepilogo ---
+    function drawBarTrendChart(canvasEl, labels, values, barColor, unitTxt, refLineVal) {
+      if (!canvasEl) return;
+      const wrap = canvasEl.parentElement;
+      const cssW = (wrap && wrap.clientWidth) || 300;
+      const cssH = (wrap && wrap.clientHeight) || 155;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasEl.width = Math.round(cssW * dpr);
+      canvasEl.height = Math.round(cssH * dpr);
+      const ctx = canvasEl.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      if (!values || values.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Salva almeno un giro con cardio per vedere il grafico', cssW / 2, cssH / 2);
+        return;
+      }
+
+      const padL = 38, padR = 12, padT = 16, padB = 24;
+      const plotW = Math.max(40, cssW - padL - padR);
+      const plotH = Math.max(40, cssH - padT - padB);
+      const maxVal = Math.max(refLineVal || 10, ...values) * 1.15;
+
+      // Griglia Y
+      ctx.font = '600 10px system-ui, sans-serif';
+      for (let i = 0; i <= 3; i++) {
+        const v = (maxVal * i) / 3;
+        const y = padT + plotH - (v / maxVal) * plotH;
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${Math.round(v)}`, padL - 5, y);
+      }
+
+      if (refLineVal && refLineVal > 0 && refLineVal < maxVal) {
+        const ry = padT + plotH - (refLineVal / maxVal) * plotH;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
+        ctx.beginPath();
+        ctx.moveTo(padL, ry);
+        ctx.lineTo(padL + plotW, ry);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const n = values.length;
+      const slotW = plotW / n;
+      const barW = Math.max(8, Math.min(28, slotW * 0.62));
+      for (let i = 0; i < n; i++) {
+        const v = values[i];
+        const bh = Math.max(2, (v / maxVal) * plotH);
+        const x = padL + i * slotW + (slotW - barW) / 2;
+        const y = padT + plotH - bh;
+        ctx.fillStyle = i === n - 1 ? '#38bdf8' : barColor;
+        ctx.fillRect(x, y, barW, bh);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`${Math.round(v)}`, x + barW / 2, y - 2);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.textBaseline = 'top';
+        ctx.fillText(labels[i] || '', x + barW / 2, padT + plotH + 6);
+      }
+    }
+
+    function renderAnalyticsCharts(curTrimp, curVo2) {
+      const rides = loadRideIndex().slice(0, 9).reverse();
+      const tLabels = [], tVals = [], vLabels = [], vVals = [];
+      for (const r of rides) {
+        const lbl = (r.date || r.name || '').slice(5, 10) || 'Giro';
+        const tr = (r.trimp && r.trimp > 0) ? Number(r.trimp) : computeRideTrimp(null, r, r.profile || profile);
+        if (tr > 0) { tLabels.push(lbl); tVals.push(tr); }
+        const vo = (r.vo2max && r.vo2max > 0) ? Number(r.vo2max) : computeEstimatedVo2max(r, r.profile || profile, 0);
+        if (vo > 0) { vLabels.push(lbl); vVals.push(vo); }
+      }
+      if (curTrimp > 0) { tLabels.push('Ora'); tVals.push(curTrimp); }
+      if (curVo2 > 0) { vLabels.push('Ora'); vVals.push(curVo2); }
+
+      const avgTrimp = tVals.length ? (tVals.reduce((a, b) => a + b, 0) / tVals.length) : 0;
+      drawBarTrendChart(trimpChart, tLabels, tVals, '#f97316', 'TRIMP', avgTrimp);
+      if (trimpChartNote) {
+        trimpChartNote.textContent = tVals.length
+          ? `Media ultimi ${tVals.length} giri: ${Math.round(avgTrimp)} TRIMP (linea gialla tratteggiata).`
+          : 'Collega il cardio e salva i giri per vedere il grafico Training Load.';
+      }
+
+      drawBarTrendChart(vo2Chart, vLabels, vVals, '#22c55e', 'ml/kg', 40);
+      if (vo2ChartNote) {
+        vo2ChartNote.textContent = vVals.length
+          ? `Ultimo valore: ${Math.round(vVals[vVals.length - 1])} ml/kg · Linea gialla = soglia 40 ml/kg (ottimo).`
+          : 'Registra un giro con cardio o bici per stimare il trend VO2max.';
       }
     }
 
@@ -3858,7 +4261,7 @@
     function syncMapAfterSaver() {
       if (mapNeedsSync) {
         mapNeedsSync = false;
-        userLine.setLatLngs(userPath);
+        rebuildUserLineFromRecords();
         if (currentFix) userMarker.setLatLng([currentFix.lat, currentFix.lon]);
         if (ghostData.length > 0 && ghostMarker) {
           const gp = ghostData[ghostIdx];
@@ -4179,7 +4582,7 @@
         lastTrackPt = { lat, lon };
         userPath.push([lat, lon]);
         if (saverActive) mapNeedsSync = true;
-        else userLine.setLatLngs(userPath);
+        else appendUserLinePoint(lat, lon, currentSlope);
       } else {
         const dStep = distMeters(lastTrackPt.lat, lastTrackPt.lon, lat, lon);
         if (dStep >= 1.5 && dStep < 150) {
@@ -4187,7 +4590,7 @@
           lastTrackPt = { lat, lon };
           userPath.push([lat, lon]);
           if (saverActive) mapNeedsSync = true;
-          else userLine.setLatLngs(userPath);
+          else appendUserLinePoint(lat, lon, currentSlope);
         }
       }
 
@@ -4229,6 +4632,7 @@
         }
       }
 
+      if (navActive) updateNavigationProgress(lat, lon);
       updateUI();
     }
 
@@ -4458,6 +4862,7 @@
         maxSlope: maxSlope,
         calories: totalCalories,
         trimp: computeRideTrimp(records, null, profile),
+        vo2max: computeEstimatedVo2max({ avgHr: hrCount > 0 ? Math.round(hrSum / hrCount) : 0 }, profile, computeEstimatedFtpW(records, profile)),
         avgHr: hrCount > 0 ? Math.round(hrSum / hrCount) : 0,
         maxHr: maxHr,
         maxHrRef: getRefMaxHr(profile),
@@ -4538,7 +4943,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v50" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v51" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -4735,6 +5140,9 @@
       if (ghostMarker) map.removeLayer(ghostMarker);
 
       ghostLine = L.polyline(coords, { color: '#a855f7', weight: 4, dashArray: '8, 8', opacity: 0.85 }).addTo(map);
+      ghostLine.on('click', ev => {
+        if (ev && ev.latlng) openNavModePrompt(ev.latlng.lat, ev.latlng.lng, 'punto sul Ghost');
+      });
       ghostMarker = L.marker(coords[0], { icon: ghostIcon, zIndexOffset: 150 }).addTo(map);
       if (activeTab === 'map') {
         map.fitBounds(ghostLine.getBounds(), { padding: [30, 30] });
@@ -4856,6 +5264,7 @@
         sumBtnGpx.disabled = true;
         currentChartRecords = [];
         drawSlopeChart();
+        renderAnalyticsCharts(0, 0);
         renderZonesSummary([], getRefMaxHr(s && s.profile ? s.profile : profile));
         updateBandBreakdown([]);
         return;
@@ -4937,6 +5346,7 @@
       renderZonesSummary(currentChartRecords, s.maxHrRef || getRefMaxHr(p));
       updateBandBreakdown(currentChartRecords);
       drawSlopeChart();
+      renderAnalyticsCharts(trimpVal, computeEstimatedVo2max(s, p, estFtp));
     }
 
     function renderZonesSummary(recs, refMaxHrInput) {
@@ -5459,7 +5869,7 @@
       updateDemStatusText();
       userPath = [];
       records = [];
-      userLine.setLatLngs([]);
+      resetUserLine();
       ghostIdx = 0;
       demoDist = 0;
       demoPrevPt = null;
@@ -5562,6 +5972,7 @@
       elGhostOverlay.style.display = 'none';
       ghostClimbs = [];
       if (elClimbProOverlay) elClimbProOverlay.style.display = 'none';
+      if (psClimbBox) psClimbBox.classList.remove('visible');
       setStatus('Ghost rimosso');
     });
 
@@ -5775,9 +6186,25 @@
       replayProgress.value = '0';
 
       const coords = replayData.map(p => [p.lat, p.lon]);
-      replayLine = L.polyline(coords, { color: '#14b8a6', weight: 5, opacity: 0.9 }).addTo(map);
+      replayLine = L.layerGroup().addTo(map);
+      let segColor = slopeBand(replayData[0].slp).line;
+      let segPts = [coords[0]];
+      for (let i = 1; i < replayData.length; i++) {
+        const c = slopeBand(replayData[i].slp).line;
+        if (c === segColor) {
+          segPts.push(coords[i]);
+        } else {
+          segPts.push(coords[i]);
+          L.polyline(segPts, { color: segColor, weight: 5, opacity: 0.92 }).addTo(replayLine);
+          segColor = c;
+          segPts = [coords[i]];
+        }
+      }
+      if (segPts.length > 1) {
+        L.polyline(segPts, { color: segColor, weight: 5, opacity: 0.92 }).addTo(replayLine);
+      }
       replayMarker = L.marker(coords[0], { icon: userIcon, zIndexOffset: 260 }).addTo(map);
-      map.fitBounds(replayLine.getBounds(), { padding: [36, 36] });
+      map.fitBounds(L.latLngBounds(coords), { padding: [36, 36] });
 
       replayBar.classList.add('open');
       updateReplayUI();
@@ -5965,6 +6392,31 @@
         }
       });
     }
+
+    if (navBtn) {
+      navBtn.addEventListener('click', () => {
+        navPickMode = !navPickMode;
+        navBtn.classList.toggle('active', navPickMode);
+        setStatus(navPickMode
+          ? 'Tocca un punto qualsiasi sulla mappa o sulla traccia Ghost'
+          : 'Selezione destinazione annullata');
+      });
+    }
+    map.on('click', ev => {
+      if (navPickMode && ev && ev.latlng) {
+        openNavModePrompt(ev.latlng.lat, ev.latlng.lng, 'punto sulla mappa');
+      }
+    });
+    map.on('contextmenu', ev => {
+      if (ev && ev.latlng) {
+        openNavModePrompt(ev.latlng.lat, ev.latlng.lng, 'punto sulla mappa');
+      }
+    });
+    if (navCloseBtn) navCloseBtn.addEventListener('click', () => { stopNavigation(); setStatus('Navigazione chiusa'); });
+    if (navModeCancel) navModeCancel.addEventListener('click', () => navModeModal.classList.remove('open'));
+    if (navModeBike) navModeBike.addEventListener('click', () => startNavigationRoute('cycling'));
+    if (navModeCar) navModeCar.addEventListener('click', () => startNavigationRoute('driving'));
+    if (navModeFoot) navModeFoot.addEventListener('click', () => startNavigationRoute('foot'));
 
     weatherBtn.addEventListener('click', () => {
       weatherEnabled = !weatherEnabled;
