@@ -100,7 +100,7 @@
       transform: rotate(calc(-1 * var(--map-rot)));
     }
     #mapZoomWrap {
-      position: absolute; right: 10px; bottom: 56px; z-index: 510;
+      position: absolute; right: 10px; top: 10px; z-index: 510;
       display: flex; flex-direction: column;
       border: 1px solid rgba(148,163,184,0.45); border-radius: 10px;
       overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.45);
@@ -117,10 +117,7 @@
       position: absolute; left: 10px; bottom: 12px; z-index: 510;
       display: flex; align-items: center; gap: 5px;
     }
-    #mapWrap.nav-open #mapZoomWrap,
-    #mapWrap.nav-open #climbProOverlay {
-      bottom: 126px;
-    }
+
     .map-btn {
       position: absolute; right: 10px; bottom: 12px; z-index: 500;
       border: none; border-radius: 10px; padding: 8px 12px;
@@ -144,7 +141,7 @@
       cursor: pointer;
     }
     #climbProOverlay {
-      position: absolute; right: 52px; bottom: 56px; z-index: 510;
+      position: absolute; right: 52px; top: 10px; z-index: 510;
       background: rgba(15, 23, 42, 0.93); border: 1px solid #f97316;
       border-radius: 10px; padding: 6px 9px; font-size: 11px; display: none;
       box-shadow: 0 2px 8px rgba(0,0,0,.45); max-width: 190px;
@@ -163,7 +160,7 @@
     #compassBtn.active { background: #f59e0b; border-color: #fde68a; color: #111827; }
     #navBtn.active { background: #16a34a; border-color: #4ade80; color: #052e16; }
     #navBar {
-      position: absolute; left: 10px; right: 10px; bottom: 56px; z-index: 530;
+      position: absolute; left: 10px; right: 10px; top: 86px; z-index: 530;
       display: none; align-items: center; justify-content: space-between; gap: 8px;
       background: rgba(15, 23, 42, 0.96); border: 1.5px solid #38bdf8;
       border-radius: 12px; padding: 8px 10px;
@@ -1063,7 +1060,7 @@
   <header>
     <div class="brand">
       <span>Bici Ghost</span>
-      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v52</span>
+      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v53</span>
     </div>
     <div class="hdr-right">
       <button id="installBtn" class="btn-mini" type="button">Installa</button>
@@ -1726,7 +1723,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v52 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v53 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1877,16 +1874,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 52;
-    const APP_VERSION_LABEL = 'v52';
+    const APP_VERSION = 53;
+    const APP_VERSION_LABEL = 'v53';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Mappa v52: indicazioni di svolta spostate in basso sopra i pulsanti, ClimbPro affiancato ai tasti zoom.',
-      'Bussola v52: nuovo tasto tra Meteo e Naviga per scegliere Nord in alto o Direzione in alto con rotazione mappa e posizione in basso.',
-      'Schermo nero v52: Velocità e Pendenza affiancate per ingrandire ClimbPro e frecce di svolta.'
+      'Mappa v53: tasti Zoom e ClimbPro spostati in alto a destra; barra indicazioni di svolta posizionata in alto subito sotto Zoom e ClimbPro.'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -5057,7 +5052,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v52" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v53" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,

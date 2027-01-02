@@ -1,11 +1,9 @@
 {
-  "version": 52,
-  "label": "v52",
+  "version": 53,
+  "label": "v53",
   "date": "2027-01-02",
-  "notes": "v52: Bussola Nord/Direzione in alto, navigazione in basso, ClimbPro affianco zoom, schermo nero 2 colonne",
+  "notes": "v53: Zoom e ClimbPro in alto a destra, indicazioni svolta sotto in alto",
   "changes": [
-    "Mappa v52: indicazioni di svolta spostate in basso sopra i pulsanti, ClimbPro affiancato ai tasti zoom.",
-    "Bussola v52: nuovo tasto tra Meteo e Naviga per scegliere Nord in alto o Direzione in alto con rotazione mappa e posizione in basso.",
-    "Schermo nero v52: Velocità e Pendenza affiancate per ingrandire ClimbPro e frecce di svolta."
+    "Mappa v53: tasti Zoom e ClimbPro spostati in alto a destra; barra indicazioni di svolta posizionata in alto subito sotto Zoom e ClimbPro."
   ]
 }
