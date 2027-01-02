@@ -1,9 +1,9 @@
 {
-  "version": 53,
-  "label": "v53",
+  "version": 55,
+  "label": "v55",
   "date": "2027-01-02",
-  "notes": "v53: Zoom e ClimbPro in alto a destra, indicazioni svolta sotto in alto",
+  "notes": "v55: Dettagli meteo al tocco (temperatura, vento km/h, pioggia mm)",
   "changes": [
-    "Mappa v53: tasti Zoom e ClimbPro spostati in alto a destra; barra indicazioni di svolta posizionata in alto subito sotto Zoom e ClimbPro."
+    "Meteo v55: toccando qualsiasi icona meteo sulla mappa (sole, nuvola, pioggia, ecc.) si apre il riquadro con temperatura (°C), vento (km/h) e pioggia (mm)."
   ]
 }

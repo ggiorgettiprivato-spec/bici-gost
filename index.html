@@ -168,6 +168,9 @@
       font-variant-numeric: tabular-nums;
     }
     #navBar.open { display: flex; }
+    #navBar.offroute { border-color: #ef4444; background: rgba(127, 29, 29, 0.96); }
+    #navBar.offroute .nav-dist { color: #fecaca; }
+    #psNavBox.offroute { border-color: #ef4444; background: rgba(153, 27, 27, 0.35); }
     .nav-arrow { font-size: 28px; line-height: 1; flex-shrink: 0; }
     .nav-info { flex: 1; min-width: 0; }
     .nav-dist { font-size: 15px; font-weight: 900; color: #38bdf8; }
@@ -979,7 +982,7 @@
     .wx-icon-marker {
       font-size: 22px; line-height: 1; text-align: center;
       filter: drop-shadow(0 1px 3px rgba(0,0,0,0.85));
-      pointer-events: none;
+      cursor: pointer;
     }
 
     /* Pannello Riproduzione (Replay) percorso salvato */
@@ -1060,7 +1063,7 @@
   <header>
     <div class="brand">
       <span>Bici Ghost</span>
-      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v53</span>
+      <span id="hdrVersion" style="font-size:11px;font-weight:700;color:#38bdf8;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:1px 7px;">v55</span>
     </div>
     <div class="hdr-right">
       <button id="installBtn" class="btn-mini" type="button">Installa</button>
@@ -1723,7 +1726,7 @@
       </div>
     </div>
 
-    <div class="guide-version">Bici Ghost · Versione v53 · Dati salvati solo sul tuo dispositivo</div>
+    <div class="guide-version">Bici Ghost · Versione v55 · Dati salvati solo sul tuo dispositivo</div>
   </section>
 
   <!-- BARRA NAVIGAZIONE IN BASSO -->
@@ -1874,14 +1877,14 @@
 
   <script>
     // --- Versione app e aggiornamento automatico ---
-    const APP_VERSION = 53;
-    const APP_VERSION_LABEL = 'v53';
+    const APP_VERSION = 55;
+    const APP_VERSION_LABEL = 'v55';
     const UPDATE_ATTEMPT_KEY = 'bici_ghost_update_attempt_v1';
     const UPDATE_DONE_KEY = 'bici_ghost_update_done_v1';
     const UPDATE_NOTES_KEY = 'bici_ghost_update_notes_v1';
     const LAST_SEEN_VERSION_KEY = 'bici_ghost_last_seen_ver_v1';
     const CURRENT_RELEASE_NOTES = [
-      'Mappa v53: tasti Zoom e ClimbPro spostati in alto a destra; barra indicazioni di svolta posizionata in alto subito sotto Zoom e ClimbPro.'
+      'Meteo v55: toccando qualsiasi icona meteo sulla mappa (sole, nuvola, pioggia, ecc.) si apre il riquadro con temperatura (°C), vento (km/h) e pioggia (mm).'
     ];
     let swRegistration = null;
     let updateCheckInFlight = false;
@@ -3824,10 +3827,39 @@
     let navPickMode = false;
     let navPendingTarget = null; // { lat, lon, label }
     let navActive = false;
+    let navMode = 'cycling';
+    let navRouteCoords = [];
     let navSteps = [];
     let navStepIdx = 0;
     let navRouteLine = null;
     let navDestMarker = null;
+    let navOffRoute = false;
+    let navLastRerouteTs = 0;
+    let navLastVoiceTs = 0;
+    let navRerouting = false;
+
+    function speakNavAlert(msg) {
+      try {
+        if ('speechSynthesis' in window && msg) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(msg);
+          u.lang = 'it-IT';
+          u.rate = 1.05;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+
+    function distToRouteMeters(lat, lon, coords) {
+      if (!coords || coords.length === 0) return { dist: 0, idx: 0 };
+      let bestD = Infinity;
+      let bestI = 0;
+      for (let i = 0; i < coords.length; i++) {
+        const d = distMeters(lat, lon, coords[i][0], coords[i][1]);
+        if (d < bestD) { bestD = d; bestI = i; }
+      }
+      return { dist: bestD, idx: bestI };
+    }
 
     function maneuverToArrow(type, modifier) {
       if (type === 'arrive') return '🏁';
@@ -3860,17 +3892,66 @@
 
     function stopNavigation() {
       navActive = false;
+      navOffRoute = false;
+      navRerouting = false;
+      navRouteCoords = [];
       navSteps = [];
       navStepIdx = 0;
       if (navRouteLine) { map.removeLayer(navRouteLine); navRouteLine = null; }
       if (navDestMarker) { map.removeLayer(navDestMarker); navDestMarker = null; }
-      if (navBar) navBar.classList.remove('open');
+      if (navBar) navBar.classList.remove('open', 'offroute');
       if (mapWrapEl) mapWrapEl.classList.remove('nav-open');
-      if (psNavBox) psNavBox.classList.remove('visible');
+      if (psNavBox) psNavBox.classList.remove('visible', 'offroute');
     }
 
     function updateNavigationProgress(lat, lon) {
       if (!navActive || !navSteps.length) return;
+
+      const offThresh = navMode === 'foot' ? 25 : 35;
+      const near = distToRouteMeters(lat, lon, navRouteCoords);
+      const isOff = navRouteCoords.length > 1 && near.dist > offThresh;
+
+      if (isOff) {
+        navOffRoute = true;
+        const backM = Math.round(near.dist);
+        const curNext = navSteps[navStepIdx];
+        const nextHint = curNext ? ` · Poi: ${curNext.text}` : '';
+        const offTitle = `Torna indietro (${backM} m)`;
+        const offSub = navRerouting ? 'Ricalcolo svolta giusta...' : `Fuori percorso${nextHint}`;
+
+        if (navBar) navBar.classList.add('offroute');
+        if (navArrow) navArrow.textContent = '↩️';
+        if (navDist) navDist.textContent = offTitle;
+        if (navText) navText.textContent = offSub;
+
+        if (psNavBox && psNavArrow && psNavDist && psNavText) {
+          psNavBox.classList.add('visible', 'offroute');
+          psNavArrow.textContent = '↩️';
+          psNavDist.textContent = offTitle;
+          psNavText.textContent = offSub;
+        }
+
+        const nowMs = Date.now();
+        if (nowMs - navLastVoiceTs > 15000) {
+          navLastVoiceTs = nowMs;
+          speakNavAlert('Hai sbagliato strada. Torna indietro.');
+          setStatus(`⚠️ Fuori percorso (${backM} m): torna indietro!`);
+        }
+
+        // Ricalcolo automatico del percorso verso la destinazione (se online, ogni 12 s)
+        if (!navRerouting && navigator.onLine !== false && navPendingTarget && (nowMs - navLastRerouteTs) > 12000) {
+          navLastRerouteTs = nowMs;
+          startNavigationRoute(navMode, true);
+        }
+        return;
+      }
+
+      if (navOffRoute) {
+        navOffRoute = false;
+        if (navBar) navBar.classList.remove('offroute');
+        if (psNavBox) psNavBox.classList.remove('offroute');
+      }
+
       while (navStepIdx < navSteps.length - 1) {
         const st = navSteps[navStepIdx];
         const dTo = distMeters(lat, lon, st.lat, st.lon);
@@ -3901,14 +3982,16 @@
       if (navModeModal) navModeModal.classList.add('open');
     }
 
-    async function startNavigationRoute(mode) {
+    async function startNavigationRoute(mode, isReroute) {
       if (!navPendingTarget) return;
       const dest = navPendingTarget;
-      if (navModeModal) navModeModal.classList.remove('open');
+      if (!isReroute && navModeModal) navModeModal.classList.remove('open');
       const start = getWeatherCenterSafe();
       const prof = mode === 'driving' ? 'driving' : (mode === 'foot' ? 'foot' : 'cycling');
+      navMode = prof;
       const modeLbl = prof === 'driving' ? 'Auto' : (prof === 'foot' ? 'A piedi' : 'Bici');
-      setStatus(`Calcolo percorso (${modeLbl})...`);
+      if (isReroute) navRerouting = true;
+      else setStatus(`Calcolo percorso (${modeLbl})...`);
       try {
         const url = `https://router.project-osrm.org/route/v1/${prof}/${start.lon.toFixed(5)},${start.lat.toFixed(5)};${dest.lon.toFixed(5)},${dest.lat.toFixed(5)}?overview=full&geometries=geojson&steps=true`;
         const res = await fetch(url, { cache: 'no-store' });
@@ -3918,12 +4001,16 @@
         if (!route || !route.geometry || !Array.isArray(route.geometry.coordinates)) throw new Error('Nessun percorso trovato');
 
         stopNavigation();
+        navMode = prof;
         const latlngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
+        navRouteCoords = latlngs;
         navRouteLine = L.polyline(latlngs, { color: '#38bdf8', weight: 5, dashArray: '10, 8', opacity: 0.9 }).addTo(map);
         navDestMarker = L.marker([dest.lat, dest.lon], {
           icon: L.divIcon({ className: '', html: '<div class="nav-dest-pin" style="font-size:22px;line-height:1;">🏁</div>', iconSize: [24, 24], iconAnchor: [12, 12] })
         }).addTo(map);
-        map.fitBounds(navRouteLine.getBounds(), { padding: [36, 36] });
+        if (!isReroute) {
+          map.fitBounds(navRouteLine.getBounds(), { padding: [36, 36] });
+        }
 
         const leg = route.legs && route.legs[0];
         const rawSteps = (leg && Array.isArray(leg.steps)) ? leg.steps : [];
@@ -3949,9 +4036,19 @@
         if (mapWrapEl) mapWrapEl.classList.add('nav-open');
         updateNavigationProgress(start.lat, start.lon);
         const kmTot = ((route.distance || 0) / 1000).toFixed(2);
-        setStatus(`Navigazione ${modeLbl} avviata (${kmTot} km)`);
+        if (isReroute) {
+          const firstStep = navSteps[0] ? navSteps[0].text : 'segui il percorso';
+          speakNavAlert(`Percorso ricalcolato. ${firstStep}`);
+          setStatus(`Percorso ricalcolato: ${firstStep}`);
+        } else {
+          setStatus(`Navigazione ${modeLbl} avviata (${kmTot} km)`);
+        }
       } catch (err) {
-        setStatus(`Indicazioni non disponibili: ${err && err.message ? err.message : 'errore rete'}`);
+        if (!isReroute) {
+          setStatus(`Indicazioni non disponibili: ${err && err.message ? err.message : 'errore rete'}`);
+        }
+      } finally {
+        navRerouting = false;
       }
     }
 
@@ -5052,7 +5149,7 @@
       const nameClean = escapeXml((trackName || s.date || defaultRideName()).replace(/\.(csv|gpx)$/i, ''));
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bici Ghost v53" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+        '<gpx version="1.1" creator="Bici Ghost v55" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
         '  <metadata>',
         `    <name>${nameClean}</name>`,
         `    <time>${startIso}</time>`,
@@ -6413,20 +6510,33 @@
       if (!weatherEnabled || !weatherDataCache || !weatherDataCache.length) return;
       const z = map.getZoom();
       let shown = 0;
+      const timeLbl = weatherHourOffset === 0 ? 'Ora' : `+${weatherHourOffset} h`;
       for (const item of weatherDataCache) {
         const codes = item.codes || [];
         const code = codes[weatherHourOffset];
         const icon = weatherCodeToIcon(code);
         if (!icon) continue;
+        const tVal = item.temps && isFinite(Number(item.temps[weatherHourOffset])) ? `${Number(item.temps[weatherHourOffset]).toFixed(1)} °C` : '--';
+        const wVal = item.winds && isFinite(Number(item.winds[weatherHourOffset])) ? `${Math.round(Number(item.winds[weatherHourOffset]))} km/h` : '--';
+        const pVal = item.precips && isFinite(Number(item.precips[weatherHourOffset])) ? `${Number(item.precips[weatherHourOffset]).toFixed(1)} mm` : '0.0 mm';
         const m = L.marker([item.lat, item.lon], {
           icon: L.divIcon({
             className: 'wx-icon-marker',
             html: icon,
-            iconSize: [26, 26],
-            iconAnchor: [13, 13]
+            iconSize: [28, 28],
+            iconAnchor: [14, 14]
           }),
-          interactive: false
+          interactive: true
         });
+        m.bindPopup(
+          `<div style="font-size:13px;line-height:1.45;color:#0f172a;font-family:system-ui,sans-serif;min-width:130px;">` +
+          `<div style="font-weight:800;margin-bottom:3px;">${icon} Meteo (${timeLbl})</div>` +
+          `<div>🌡️ Temp: <b>${tVal}</b></div>` +
+          `<div>💨 Vento: <b>${wVal}</b></div>` +
+          `<div>🌧️ Pioggia: <b>${pVal}</b></div>` +
+          `</div>`,
+          { closeButton: true, offset: [0, -8] }
+        );
         weatherLayer.addLayer(m);
         shown++;
       }
@@ -6464,7 +6574,7 @@
         const pts = buildAdaptiveWeatherPoints(c.lat, c.lon, z);
         const lats = pts.map(p => p.lat.toFixed(3)).join(',');
         const lons = pts.map(p => p.lon.toFixed(3)).join(',');
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=weather_code&forecast_hours=4&timezone=auto`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=weather_code,temperature_2m,wind_speed_10m,precipitation&forecast_hours=4&timezone=auto`;
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const tid = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
         const res = await fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' });
@@ -6475,7 +6585,10 @@
         weatherDataCache = arr.map((entry, idx) => ({
           lat: pts[idx] ? pts[idx].lat : entry.latitude,
           lon: pts[idx] ? pts[idx].lon : entry.longitude,
-          codes: entry && entry.hourly && Array.isArray(entry.hourly.weather_code) ? entry.hourly.weather_code : []
+          codes: entry && entry.hourly && Array.isArray(entry.hourly.weather_code) ? entry.hourly.weather_code : [],
+          temps: entry && entry.hourly && Array.isArray(entry.hourly.temperature_2m) ? entry.hourly.temperature_2m : [],
+          winds: entry && entry.hourly && Array.isArray(entry.hourly.wind_speed_10m) ? entry.hourly.wind_speed_10m : [],
+          precips: entry && entry.hourly && Array.isArray(entry.hourly.precipitation) ? entry.hourly.precipitation : []
         }));
         weatherLastFetchTs = now;
         weatherLastCenter = { lat: c.lat, lon: c.lon, bucket: zBucket };
