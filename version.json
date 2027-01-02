@@ -1,11 +1,11 @@
 {
-  "version": 51,
-  "label": "v51",
+  "version": 52,
+  "label": "v52",
   "date": "2027-01-02",
-  "notes": "v51: Grafici TRIMP/VO2max, traccia colorata per pendenza, navigazione e ClimbPro/svolte su schermo nero",
+  "notes": "v52: Bussola Nord/Direzione in alto, navigazione in basso, ClimbPro affianco zoom, schermo nero 2 colonne",
   "changes": [
-    "Riepilogo v51: aggiunte spiegazioni e grafici dedicati per Training Load (TRIMP) e VO2max.",
-    "Mappa v51: traccia live e Replay colorati in base alle fasce di pendenza.",
-    "Navigazione v51: indicazioni stradali (Bici, Auto, A piedi) verso un punto su mappa o Ghost, con frecce di svolta e ClimbPro anche sullo schermo nero."
+    "Mappa v52: indicazioni di svolta spostate in basso sopra i pulsanti, ClimbPro affiancato ai tasti zoom.",
+    "Bussola v52: nuovo tasto tra Meteo e Naviga per scegliere Nord in alto o Direzione in alto con rotazione mappa e posizione in basso.",
+    "Schermo nero v52: Velocità e Pendenza affiancate per ingrandire ClimbPro e frecce di svolta."
   ]
 }
